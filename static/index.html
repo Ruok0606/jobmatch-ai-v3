@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JobMatch AI</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0c0d12; --surface: #14151c; --surface2: #1c1d26;
+  --border: #262738; --border-hover: #363854;
+  --dim: #6b6d80; --text: #c8c9d8; --bright: #ecedf5;
+  --amber: #e8a020; --amber-glow: rgba(232,160,32,.12); --amber-dim: rgba(232,160,32,.06);
+  --green: #34d399; --red: #f87171; --blue: #60a5fa; --purple: #a78bfa;
+  --input-bg: #0f1017; --input-border: #262738;
+  --radius: 12px; --radius-sm: 8px;
+  --font: 'Instrument Sans', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+  --sidebar-w: 220px;
+}
+[data-theme=light] {
+  --bg: #f8f9fb; --surface: #ffffff; --surface2: #f1f3f5;
+  --border: #e1e4e8; --border-hover: #c8ccd0;
+  --dim: #6b7280; --text: #1f2937; --bright: #111827;
+  --amber: #d97706; --amber-glow: rgba(217,119,6,.10); --amber-dim: rgba(217,119,6,.05);
+  --green: #059669; --red: #dc2626; --blue: #2563eb; --purple: #7c3aed;
+  --input-bg: #ffffff; --input-border: #d1d5db;
+  --sidebar-shadow: 1px 0 8px rgba(0,0,0,.04);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; -webkit-font-smoothing: antialiased; font-size: 14px; }
+::selection { background: var(--amber); color: var(--bg); }
+::-webkit-scrollbar { width: 4px; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+input, select, textarea { font-family: var(--font); font-size: 14px; background: var(--input-bg); border: 1px solid var(--input-border); color: var(--text); border-radius: var(--radius-sm); padding: 8px 12px; width: 100%; transition: all .2s; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--amber); box-shadow: 0 0 0 3px var(--amber-glow); }
+input::placeholder, textarea::placeholder { color: var(--dim); }
+.label { font-size: 11px; font-weight: 600; color: var(--dim); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 6px; }
+.mono { font-family: var(--mono); }
+.container { max-width: 960px; margin: 0 auto; padding: 0 20px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; transition: all .25s cubic-bezier(.22,1,.36,1); }
+.card:hover { border-color: var(--border-hover); box-shadow: 0 2px 12px rgba(0,0,0,.08); }
+.card + .card { margin-top: 8px; }
+.btn { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font); font-size: 13px; font-weight: 600; padding: 9px 20px; border-radius: var(--radius-sm); cursor: pointer; transition: all .2s; border: none; }
+.btn-primary { background: var(--amber); color: var(--bg); }
+.btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.btn-primary:active { transform: translateY(0); }
+.btn-primary:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+.btn-ghost { background: transparent; color: var(--dim); border: 1px solid var(--border); }
+.btn-ghost:hover { color: var(--amber); border-color: var(--amber); }
+.btn-sm { font-size: 11px; padding: 4px 10px; }
+.pill { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid transparent; white-space: nowrap; cursor: pointer; }
+.pill-amber { background: var(--amber-dim); color: var(--amber); border-color: var(--amber-glow); }
+.pill-green { background: rgba(52,211,153,.1); color: var(--green); border-color: rgba(52,211,153,.15); }
+.pill-red { background: rgba(248,113,113,.08); color: var(--red); border-color: rgba(248,113,113,.12); }
+.pill-blue { background: rgba(96,165,250,.08); color: var(--blue); border-color: rgba(96,165,250,.12); }
+.pill-purple { background: rgba(167,139,250,.08); color: var(--purple); border-color: rgba(167,139,250,.12); }
+.pill-muted { background: var(--surface2); color: var(--dim); border-color: var(--border); }
+.logo { width: 32px; height: 32px; border-radius: 8px; background: var(--amber); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; color: #111; flex-shrink: 0; }
+/* ── Sidebar ── */
+.sidebar { position: fixed; top: 0; left: 0; bottom: 0; width: var(--sidebar-w); background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; z-index: 50; overflow-y: auto; overflow-x: hidden; box-shadow: var(--sidebar-shadow, none); }
+.sidebar::-webkit-scrollbar { width: 0; }
+.sidebar-brand { display: flex; align-items: center; gap: 10px; padding: 20px 16px 16px; }
+.sidebar-title { font-size: 15px; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; }
+.sidebar-nav { flex: 1; padding: 8px; display: flex; flex-direction: column; gap: 2px; }
+.sidebar-nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; color: var(--dim); cursor: pointer; border: none; background: none; transition: all .15s; white-space: nowrap; width: 100%; text-align: left; font-family: var(--font); }
+.sidebar-nav-item:hover { color: var(--text); background: var(--surface2); }
+.sidebar-nav-item.active { color: var(--amber); background: var(--amber-dim); font-weight: 600; }
+.sidebar-nav-item svg { flex-shrink: 0; width: 18px; height: 18px; }
+.sidebar-nav-item span { overflow: hidden; text-overflow: ellipsis; }
+.sidebar-divider { height: 1px; background: var(--border); margin: 8px 12px; }
+.sidebar-footer { padding: 8px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 2px; }
+.sidebar-footer .sidebar-nav-item { font-size: 12px; padding: 8px 12px; }
+.main-wrapper { margin-left: var(--sidebar-w); min-height: 100vh; }
+.main-content { max-width: 960px; margin: 0 auto; padding: 32px 24px 60px; }
+/* ── Mobile Header ── */
+.mobile-header { display: none; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--surface); position: sticky; top: 0; z-index: 40; }
+.hamburger { background: none; border: none; color: var(--text); cursor: pointer; padding: 4px; display: flex; align-items: center; }
+.sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 49; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+.fade-up { animation: fadeUp .35s cubic-bezier(.22,1,.36,1) both; }
+.spinner { width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--amber); border-radius: 50%; animation: spin .6s linear infinite; display: inline-block; }
+.score-ring { position: relative; flex-shrink: 0; }
+.score-ring svg { transform: rotate(-90deg); }
+.score-ring circle { fill: none; stroke-width: 4; }
+.score-ring .track { stroke: var(--border); }
+.score-ring .fill { stroke-linecap: round; transition: stroke-dashoffset .8s cubic-bezier(.22,1,.36,1); }
+.score-ring .value { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-weight: 600; }
+.progress { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 2px; transition: width .6s cubic-bezier(.22,1,.36,1); }
+.toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 100; display: flex; flex-direction: column; gap: 8px; }
+.toast { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 16px; font-size: 13px; min-width: 220px; animation: fadeUp .3s ease both; box-shadow: 0 8px 30px rgba(0,0,0,.25); }
+.toast.success { border-left: 3px solid var(--green); } .toast.error { border-left: 3px solid var(--red); }
+.modal-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.6); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 20px; animation: fadeIn .2s ease; }
+.modal { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; width: 100%; max-width: 420px; animation: fadeUp .3s ease both; }
+.dropzone { border: 2px dashed var(--border); border-radius: var(--radius); padding: 40px 20px; text-align: center; transition: all .25s; cursor: pointer; }
+.dropzone:hover, .dropzone.active { border-color: var(--amber); background: var(--amber-dim); }
+.hidden { display: none !important; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.grid-6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+@media (max-width: 1024px) {
+  :root { --sidebar-w: 64px; }
+  .sidebar-brand .sidebar-title { display: none; }
+  .sidebar-nav-item span { display: none; }
+  .sidebar-nav-item { justify-content: center; padding: 12px; }
+  .sidebar-footer .sidebar-nav-item span { display: none; }
+  .sidebar-footer .sidebar-nav-item { justify-content: center; }
+}
+@media (max-width: 768px) {
+  :root { --sidebar-w: 0px; }
+  .sidebar { width: 260px; transform: translateX(-100%); transition: transform .3s cubic-bezier(.22,1,.36,1); box-shadow: none; }
+  .sidebar.open { transform: translateX(0); box-shadow: 4px 0 24px rgba(0,0,0,.3); }
+  .sidebar-brand .sidebar-title { display: inline; }
+  .sidebar-nav-item span { display: inline; }
+  .sidebar-nav-item { justify-content: flex-start; padding: 10px 12px; }
+  .sidebar-footer .sidebar-nav-item span { display: inline; }
+  .sidebar-footer .sidebar-nav-item { justify-content: flex-start; }
+  .sidebar-overlay.active { display: block; }
+  .mobile-header { display: flex; }
+  .main-content { padding: 20px 16px 60px; }
+  .grid-3 { grid-template-columns: 1fr; }
+  .grid-search { grid-template-columns: 1fr !important; }
+  .sm-hide { display: none; }
+  .sm-stack { flex-direction: column !important; align-items: stretch !important; }
+}
+@media (max-width: 640px) {
+  .grid-2 { grid-template-columns: 1fr; }
+  .grid-6 { grid-template-columns: repeat(3, 1fr); }
+}
+.flex-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.flex-center { display: flex; align-items: center; gap: 8px; }
+.flex-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+.mt-sm { margin-top: 8px; } .mt-md { margin-top: 16px; } .mt-lg { margin-top: 24px; }
+.mb-md { margin-bottom: 16px; }
+.text-amber { color: var(--amber); } .text-green { color: var(--green); } .text-red { color: var(--red); } .text-dim { color: var(--dim); }
+.text-sm { font-size: 13px; } .text-xs { font-size: 11px; }
+.font-semibold { font-weight: 600; }
+.empty-state { text-align: center; padding: 48px 20px; color: var(--dim); }
+.line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.compare-mode-tab { padding: 6px 14px; font-size: 12px; font-weight: 600; color: var(--dim); cursor: pointer; border: none; background: none; border-bottom: 2px solid transparent; transition: all .2s; font-family: var(--font); }
+.compare-mode-tab:hover { color: var(--text); }
+.compare-mode-tab.active { color: var(--amber); border-bottom-color: var(--amber); }
+.compare-hero { display: flex; align-items: center; gap: 24px; }
+.compare-hero .hero-stats { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
+.compare-hero .hero-stat { font-size: 12px; color: var(--dim); }
+.compare-hero .hero-stat b { color: var(--bright); font-weight: 600; }
+.breakdown-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.breakdown-row .bd-label { width: 90px; flex-shrink: 0; font-size: 12px; color: var(--dim); }
+.breakdown-row .bd-bar { flex: 1; }
+.breakdown-row .bd-bar .progress { height: 8px; }
+.breakdown-row .bd-pct { width: 38px; text-align: right; font-family: var(--mono); font-size: 12px; font-weight: 600; }
+.breakdown-row .bd-wt { width: 42px; text-align: right; font-size: 11px; color: var(--dim); }
+.compare-skills-split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.kw-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.kw-table th { background: var(--surface2); color: var(--dim); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+.kw-table td { padding: 7px 10px; border-bottom: 1px solid var(--border); }
+.kw-table tr:hover td { background: var(--surface2); }
+.kw-table .kw-check { color: var(--green); font-weight: 700; } .kw-table .kw-miss { color: var(--red); font-weight: 700; }
+.tip-row { padding: 10px 14px; border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--amber); font-size: 13px; color: var(--text); }
+.tip-row + .tip-row { margin-top: 6px; }
+.tip-row.tip-high { border-left-color: var(--red); } .tip-row.tip-positive { border-left-color: var(--green); }
+@media (max-width: 768px) { .compare-skills-split { grid-template-columns: 1fr; } .kw-table .sm-hide { display: none; } }
+@media (max-width: 640px) { .compare-hero { flex-direction: column; text-align: center; } .breakdown-row .bd-label { width: 72px; } }
+[id^="cmp-panel-"] { overflow: hidden; max-height: 0; opacity: 0; transition: max-height .4s cubic-bezier(.22,1,.36,1), opacity .3s ease; }
+[id^="cmp-panel-"].expanded { max-height: 3000px; opacity: 1; }
+[id^="cmp-panel-"] .card { border: none; padding: 12px 0; background: transparent; } [id^="cmp-panel-"] .card:hover { transform: none; box-shadow: none; }
+#pipe-resume-bar .card:hover { transform: none; box-shadow: none; }
+/* ── Location autocomplete ── */
+.location-wrap { position: relative; }
+.location-dropdown { position: absolute; top: 100%; left: 0; right: 0; margin-top: 2px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); max-height: 200px; overflow-y: auto; z-index: 30; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
+.location-dropdown:empty { display: none; }
+.location-dropdown .location-item { padding: 8px 12px; font-size: 13px; cursor: pointer; transition: background .15s; border-bottom: 1px solid var(--border); }
+.location-dropdown .location-item:last-child { border-bottom: none; }
+.location-dropdown .location-item:hover { background: var(--surface2); }
+.location-dropdown .location-item .location-name { color: var(--bright); }
+.location-dropdown .location-item .location-type { font-size: 11px; color: var(--dim); margin-left: 6px; }
+/* ── Optimize Bullet Cards ── */
+.opt-bullet { border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; }
+.opt-bullet + .opt-bullet { margin-top: 10px; }
+.opt-bullet-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: var(--surface2); border-bottom: 1px solid var(--border); }
+.opt-bullet-header .opt-section { font-size: 11px; font-weight: 600; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
+.opt-bullet-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+.opt-col { padding: 14px 16px; }
+.opt-col:first-child { border-right: 1px solid var(--border); }
+.opt-col-label { font-size: 10px; font-weight: 600; color: var(--dim); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 6px; }
+.opt-col p { font-size: 13px; line-height: 1.6; color: var(--text); }
+.opt-keywords { padding: 8px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.opt-actions { display: flex; gap: 6px; padding: 10px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.opt-bullet.status-approved { border-color: var(--green); }
+.opt-bullet.status-approved .opt-bullet-header { background: rgba(52,211,153,.06); }
+.opt-bullet.status-rejected { border-color: var(--red); opacity: .6; }
+.opt-bullet.status-edited { border-color: var(--blue); }
+.opt-bullet.status-edited .opt-bullet-header { background: rgba(96,165,250,.06); }
+.opt-edit-area { padding: 10px 14px; border-top: 1px solid var(--border); background: var(--surface2); }
+.opt-edit-area textarea { font-size: 13px; line-height: 1.6; }
+@media (max-width: 640px) { .opt-bullet-body { grid-template-columns: 1fr; } .opt-col:first-child { border-right: none; border-bottom: 1px solid var(--border); } }
+/* ── Resume Editor ── */
+.ed-section { margin-bottom: 12px; }
+.ed-section-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; cursor: pointer; transition: background .15s; }
+.ed-section-header:hover { background: var(--surface2); }
+.ed-section-header .ed-title { font-size: 12px; font-weight: 600; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
+.ed-section-header .ed-toggle { font-size: 12px; color: var(--dim); transition: transform .2s; }
+.ed-section-header.collapsed { border-radius: var(--radius); }
+.ed-section-header.collapsed .ed-toggle { transform: rotate(-90deg); }
+.ed-section-body { border: 1px solid var(--border); border-top: none; border-radius: 0 0 var(--radius) var(--radius); padding: 16px; background: var(--surface); }
+.ed-field { margin-bottom: 12px; }
+.ed-field:last-child { margin-bottom: 0; }
+.ed-field .label { margin-bottom: 4px; }
+.ed-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 640px) { .ed-field-row { grid-template-columns: 1fr; } }
+.ed-exp-card { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 8px; position: relative; }
+.ed-exp-card:last-child { margin-bottom: 0; }
+.ed-exp-remove { position: absolute; top: 8px; right: 8px; background: none; border: none; color: var(--red); cursor: pointer; font-size: 14px; opacity: .5; transition: opacity .15s; padding: 2px 6px; }
+.ed-exp-remove:hover { opacity: 1; }
+.ed-skill-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.ed-skill-tag { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; background: var(--amber-dim); color: var(--amber); border: 1px solid var(--amber-glow); }
+.ed-skill-remove { background: none; border: none; color: var(--amber); cursor: pointer; font-size: 11px; opacity: .6; padding: 0; line-height: 1; }
+.ed-skill-remove:hover { opacity: 1; }
+.ed-add-row { display: flex; gap: 6px; margin-top: 8px; }
+.ed-add-row input { flex: 1; }
+.ed-dirty { border-color: var(--amber) !important; }
+/* ── Onboarding Tour ── */
+.onboard-backdrop { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,.6); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 20px; animation: fadeIn .2s ease; }
+.onboard-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; max-width: 380px; width: 100%; animation: fadeUp .3s ease both; box-shadow: 0 12px 48px rgba(0,0,0,.35); }
+.onboard-card h3 { font-size: 16px; font-weight: 600; color: var(--bright); margin-bottom: 8px; }
+.onboard-card p { font-size: 14px; color: var(--dim); line-height: 1.6; margin-bottom: 20px; }
+.onboard-progress { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; }
+.onboard-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); transition: background .2s; }
+.onboard-dot.active { background: var(--amber); }
+.onboard-dot.done { background: var(--green); }
+.onboard-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.onboard-skip { font-size: 12px; color: var(--dim); cursor: pointer; background: none; border: none; padding: 4px 8px; }
+.onboard-skip:hover { color: var(--text); }
+.onboard-nav { display: flex; gap: 8px; }
+.onboard-nav .btn { padding: 8px 16px; }
+</style>
+</head>
+<body>
+
+<div id="sidebar-overlay" class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <div class="logo">JM</div>
+    <span class="sidebar-title">JobMatch <span class="text-amber">AI</span></span>
+  </div>
+  <nav class="sidebar-nav">
+    <button class="sidebar-nav-item active" data-tab="search" onclick="showTab('search',this)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <span>Search</span>
+    </button>
+    <button class="sidebar-nav-item" data-tab="pipeline" onclick="showTab('pipeline',this)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+      <span>Job Fit</span>
+    </button>
+    <button class="sidebar-nav-item" data-tab="quick-compare" onclick="showTab('quick-compare',this)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="18" rx="1"/><rect x="14" y="3" width="7" height="18" rx="1"/></svg>
+      <span>Quick Compare</span>
+    </button>
+    <button class="sidebar-nav-item" data-tab="optimize" onclick="showTab('optimize',this)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      <span>Optimize</span>
+    </button>
+    <button class="sidebar-nav-item" data-tab="editor" onclick="showTab('editor',this)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      <span>Resume Editor</span>
+    </button>
+    <button class="sidebar-nav-item" data-tab="cover" onclick="showTab('cover',this)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 7L2 7"/></svg>
+      <span>Cover Letter</span>
+    </button>
+    <button class="sidebar-nav-item" data-tab="tracker" onclick="showTab('tracker',this)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      <span>Tracker</span>
+    </button>
+  </nav>
+  <div class="sidebar-footer">
+    <button onclick="startOnboarding()" class="sidebar-nav-item">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <span>Tour</span>
+    </button>
+    <button onclick="toggleTheme()" class="sidebar-nav-item">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      <span>Theme</span>
+    </button>
+    <div id="status-badge" class="mono text-xs text-dim" style="padding:4px 12px"></div>
+  </div>
+</aside>
+
+<div class="main-wrapper">
+
+<div class="mobile-header">
+  <button class="hamburger" onclick="toggleSidebar()">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+  </button>
+  <div class="flex-center"><div class="logo" style="width:26px;height:26px;font-size:10px">JM</div><span style="font-size:14px;font-weight:600">JobMatch <span class="text-amber">AI</span></span></div>
+  <div style="width:22px"></div>
+</div>
+
+<main class="main-content">
+
+<section id="panel-search" class="fade-up">
+  <div class="grid-3 grid-search" style="grid-template-columns:2fr 1fr 1fr">
+    <div><div class="label">Keywords</div><input type="text" id="search-term" placeholder="React Developer, Product Manager..."></div>
+    <div class="location-wrap"><div class="label">Location</div><input type="text" id="search-location" placeholder="NYC, Remote..." autocomplete="off"><div class="location-dropdown" id="location-dropdown"></div></div>
+    <div><div class="label">Results</div><select id="search-count"><option value="10">10</option><option value="20" selected>20</option><option value="50">50</option></select></div>
+  </div>
+  <div class="flex-center sm-stack mt-md" style="gap:16px">
+    <label class="flex-center text-sm text-dim" style="cursor:pointer;gap:6px"><input type="checkbox" id="search-remote" style="width:auto;accent-color:var(--amber)"> Remote only</label>
+    <div class="flex-wrap" style="gap:4px" id="site-pills">
+      <label class="pill pill-muted" style="cursor:pointer"><input type="checkbox" value="indeed" checked class="site-check" style="display:none"><span>Indeed</span></label>
+      <label class="pill pill-muted" style="cursor:pointer"><input type="checkbox" value="linkedin" checked class="site-check" style="display:none"><span>LinkedIn</span></label>
+      <label class="pill pill-muted" style="cursor:pointer"><input type="checkbox" value="glassdoor" class="site-check" style="display:none"><span>Glassdoor</span></label>
+      <label class="pill pill-muted" style="cursor:pointer"><input type="checkbox" value="google" class="site-check" style="display:none"><span>Google</span></label>
+    </div>
+  </div>
+  <div class="mt-md flex-center" style="gap:8px">
+    <button onclick="searchJobs()" id="btn-search" class="btn btn-primary">Search Jobs</button>
+    <button onclick="loadSearchHistory()" class="btn btn-ghost btn-sm">History</button>
+  </div>
+  <div id="search-history-panel" class="hidden mt-md"></div>
+  <div id="search-results" class="mt-lg"></div>
+</section>
+
+<section id="panel-pipeline" class="hidden fade-up">
+
+  <!-- Step 1: Resume -->
+  <div class="flex-center mb-md" style="gap:4px">
+    <button class="resume-mode-tab pill pill-amber" data-mode="upload" onclick="setResumeMode('upload')">Upload file</button>
+    <button class="resume-mode-tab pill pill-muted" data-mode="paste" onclick="setResumeMode('paste')">Paste text</button>
+  </div>
+  <div id="pipe-dropzone" class="dropzone" onclick="document.getElementById('resume-file').click()"
+       ondragover="event.preventDefault();this.classList.add('active')"
+       ondragleave="this.classList.remove('active')"
+       ondrop="handleDrop(event);this.classList.remove('active')">
+    <div style="font-size:28px;margin-bottom:8px">📄</div>
+    <p class="text-sm text-dim">Drop your resume here or click to browse</p>
+    <p class="text-xs text-dim" style="margin-top:4px">PDF, DOCX, or TXT — max 10MB</p>
+    <input type="file" id="resume-file" accept=".pdf,.docx,.txt" style="display:none" onchange="uploadResume()">
+  </div>
+  <div id="pipe-paste" class="hidden">
+    <div class="card" style="padding:16px">
+      <div class="label" style="margin-bottom:8px">Paste your resume text</div>
+      <textarea id="resume-paste-text" rows="10" placeholder="Copy and paste your resume content here (name, experience, skills, education, etc.)..." style="resize:vertical"></textarea>
+      <button onclick="pasteResume()" id="btn-paste-resume" class="btn btn-primary mt-sm">Parse Resume</button>
+    </div>
+  </div>
+  <div id="pipe-resume-bar" class="hidden"></div>
+
+  <div id="resume-result" class="mt-md"></div>
+
+  <!-- Step 2: Matches -->
+  <div id="pipe-matches" class="hidden mt-lg">
+    <div class="card" style="padding:12px 16px;margin-bottom:16px"><div class="flex-between sm-stack">
+      <div class="flex-center text-sm" style="flex-wrap:wrap"><span class="text-dim">Resume:</span><span class="font-semibold" id="match-resume-name"></span>
+      <span class="text-dim" style="margin-left:8px">Search:</span><span class="font-semibold" id="match-search-term"></span></div>
+      <button onclick="generateMatches()" id="btn-match" class="btn btn-primary btn-sm">Generate Matches</button>
+    </div></div>
+    <div id="match-results"></div>
+  </div>
+
+  <!-- Step 2b: No search prompt -->
+  <div id="pipe-no-search" class="hidden mt-lg">
+    <div class="empty-state" style="padding:32px 20px">
+      <div style="font-size:32px;margin-bottom:8px">🔍</div>
+      <p class="text-sm">Search for jobs first, then come back to match and compare</p>
+      <button onclick="showTab('search')" class="btn btn-ghost btn-sm" style="margin-top:12px">Go to Search</button>
+    </div>
+  </div>
+
+</section>
+
+<section id="panel-quick-compare" class="hidden fade-up">
+  <div id="quick-compare-prereqs" class="empty-state">
+    <div style="font-size:32px;margin-bottom:8px">📋</div>
+    <p class="text-sm">Upload a resume in Job Fit first, then paste any job description here to compare</p>
+    <button onclick="showTab('pipeline')" class="btn btn-ghost btn-sm" style="margin-top:12px">Go to Job Fit</button>
+  </div>
+  <div id="quick-compare-ready" class="hidden">
+    <div class="card" style="padding:16px">
+      <div class="label" style="margin-bottom:10px">Paste a job description to compare against your resume</div>
+      <div class="grid-2" style="margin-bottom:8px">
+        <div><div class="label">Job Title (optional)</div><input type="text" id="compare-jd-title" placeholder="e.g. Senior React Developer"></div>
+        <div style="display:flex;align-items:flex-end"><button onclick="runQuickCompare()" id="btn-quick-compare" class="btn btn-primary" style="width:100%">Compare</button></div>
+      </div>
+      <div class="label">Job Description</div>
+      <textarea id="compare-jd-text" rows="6" placeholder="Paste the full job description here (minimum 20 characters)..." style="resize:vertical"></textarea>
+    </div>
+    <div id="quick-compare-result" class="mt-md"></div>
+  </div>
+</section>
+
+<section id="panel-optimize" class="hidden fade-up">
+  <div id="opt-prereqs" class="empty-state">
+    <div style="font-size:32px;margin-bottom:8px">✨</div>
+    <p class="text-sm">Generate matches in Job Fit first, then optimize your resume for a specific role</p>
+    <button onclick="showTab('pipeline')" class="btn btn-ghost btn-sm" style="margin-top:12px">Go to Job Fit</button>
+  </div>
+  <div id="opt-ready" class="hidden">
+    <div class="card" style="padding:12px 16px;margin-bottom:16px"><div class="flex-between sm-stack">
+      <div class="flex-center text-sm" style="flex-wrap:wrap"><span class="text-dim">Resume:</span><span class="font-semibold" id="opt-resume-name"></span></div>
+      <div class="flex-center text-sm" style="flex-wrap:wrap;gap:8px">
+        <div><div class="label">Target Job</div><select id="opt-job-select"></select></div>
+        <div style="display:flex;align-items:flex-end"><button onclick="runOptimize()" id="btn-optimize" class="btn btn-primary btn-sm">Optimize Bullets</button></div>
+      </div>
+    </div></div>
+    <div id="opt-results"></div>
+    <div id="opt-actions" class="hidden mt-md flex-center" style="gap:8px">
+      <button onclick="bulkReview('approved')" class="btn btn-primary btn-sm">Approve All</button>
+      <button onclick="bulkReview('rejected')" class="btn btn-ghost btn-sm">Reject All</button>
+      <span class="text-xs text-dim" id="opt-status-summary"></span>
+    </div>
+  </div>
+</section>
+
+<section id="panel-editor" class="hidden fade-up">
+  <div id="editor-prereqs" class="empty-state">
+    <div style="font-size:32px;margin-bottom:8px">📝</div>
+    <p class="text-sm">Upload a resume in Job Fit first, then edit and refine it here</p>
+    <button onclick="showTab('pipeline')" class="btn btn-ghost btn-sm" style="margin-top:12px">Go to Job Fit</button>
+  </div>
+  <div id="editor-ready" class="hidden">
+    <!-- Header bar with resume name + score + save -->
+    <div class="card" style="padding:12px 16px;margin-bottom:16px" id="editor-header">
+      <div class="flex-between sm-stack">
+        <div class="flex-center">
+          <span style="font-size:20px">📝</span>
+          <div>
+            <div class="font-semibold text-sm" style="color:var(--bright)" id="editor-resume-name"></div>
+            <div class="text-xs text-dim" id="editor-resume-meta"></div>
+          </div>
+        </div>
+        <div class="flex-center" style="gap:10px">
+          <div id="editor-score-ring"></div>
+          <button onclick="saveAllEdits()" id="btn-save-resume" class="btn btn-primary btn-sm" disabled>Save Changes</button>
+          <span class="text-xs text-dim" id="editor-save-status"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Editable Sections -->
+    <div id="editor-sections"></div>
+  </div>
+</section>
+
+<section id="panel-cover" class="hidden fade-up">
+  <div id="cover-prereqs" class="empty-state"><div style="font-size:32px;margin-bottom:8px">✍️</div><p class="text-sm">Generate matches first, then create cover letters</p><button onclick="showTab('pipeline')" class="btn btn-ghost btn-sm" style="margin-top:12px">Go to Job Fit</button></div>
+  <div id="cover-ready" class="hidden">
+    <div class="grid-3">
+      <div><div class="label">Job</div><select id="cover-job"></select></div>
+      <div><div class="label">Tone</div><select id="cover-tone"><option value="professional">Professional</option><option value="casual">Casual</option><option value="enthusiastic">Enthusiastic</option><option value="formal">Formal</option></select></div>
+      <div><div class="label">Extra Instructions</div><input type="text" id="cover-instructions" placeholder="Emphasize leadership..."></div>
+    </div>
+    <div class="mt-md"><button onclick="generateCoverLetter()" id="btn-cover" class="btn btn-primary">Generate Cover Letter</button></div>
+  </div>
+  <div id="cover-result" class="hidden mt-md"></div>
+</section>
+
+<section id="panel-tracker" class="hidden fade-up">
+  <div class="flex-wrap mb-md" style="gap:6px">
+    <button onclick="filterApps(null)" class="pill pill-amber app-filter" data-status="all">All</button>
+    <button onclick="filterApps('saved')" class="pill pill-muted app-filter" data-status="saved">Saved</button>
+    <button onclick="filterApps('applied')" class="pill pill-muted app-filter" data-status="applied">Applied</button>
+    <button onclick="filterApps('interview')" class="pill pill-muted app-filter" data-status="interview">Interview</button>
+    <button onclick="filterApps('offer')" class="pill pill-muted app-filter" data-status="offer">Offer</button>
+    <button onclick="filterApps('rejected')" class="pill pill-muted app-filter" data-status="rejected">Rejected</button>
+  </div>
+  <div id="tracker-stats" class="grid-6 mb-md"></div>
+  <div id="tracker-list"></div>
+</section>
+
+</main>
+
+</div><!-- /main-wrapper -->
+
+<div id="edit-modal" class="modal-backdrop hidden" onclick="if(event.target===this)closeEditModal()">
+  <div class="modal"><h3 class="font-semibold text-sm" style="margin-bottom:16px">Update Application</h3>
+    <input type="hidden" id="edit-app-id">
+    <div style="margin-bottom:12px"><div class="label">Status</div><select id="edit-status"><option value="saved">Saved</option><option value="applied">Applied</option><option value="interview">Interview</option><option value="offer">Offer</option><option value="rejected">Rejected</option><option value="withdrawn">Withdrawn</option></select></div>
+    <div style="margin-bottom:16px"><div class="label">Notes</div><textarea id="edit-notes" rows="3" placeholder="Interview date, follow-up..."></textarea></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button onclick="closeEditModal()" class="btn btn-ghost btn-sm">Cancel</button><button onclick="saveAppEdit()" class="btn btn-primary btn-sm">Save</button></div>
+  </div>
+</div>
+<div class="toast-container" id="toasts"></div>
+
+<div id="onboard-backdrop" class="onboard-backdrop hidden">
+  <div class="onboard-card">
+    <div class="onboard-progress" id="onboard-progress"></div>
+    <h3 id="onboard-title">Welcome to JobMatch AI</h3>
+    <p id="onboard-desc">Find jobs, match your resume, and track applications — all in one place.</p>
+    <div class="onboard-actions">
+      <button type="button" class="onboard-skip" onclick="dismissOnboarding()">Skip tour</button>
+      <div class="onboard-nav">
+        <button type="button" class="btn btn-ghost btn-sm" id="onboard-prev" onclick="onboardPrev()">Back</button>
+        <button type="button" class="btn btn-primary btn-sm" id="onboard-next" onclick="onboardNext()">Next</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API='';
+let state={resumeId:null,resumeName:null,resumeData:null,searchId:null,searchTerm:null,jobs:[],allJobs:[],matches:[],compareCache:{},expandedCompareId:null,optimizeTargetJobId:null,optimizedBullets:[]};
+
+function esc(s){if(!s)return'';const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+function fmtK(n){return n>=1000?(n/1000).toFixed(0)+'k':String(n)}
+async function parseError(r){try{const b=await r.json();if(typeof b.detail==='string')return b.detail;if(Array.isArray(b.detail))return b.detail.map(e=>e.msg||JSON.stringify(e)).join('; ');return JSON.stringify(b)}catch{return r.statusText||'Error'}}
+function toast(msg,type='success'){const el=document.createElement('div');el.className='toast '+type;el.textContent=msg;document.getElementById('toasts').appendChild(el);setTimeout(()=>{el.style.opacity='0';el.style.transition='opacity .3s';setTimeout(()=>el.remove(),300)},3000)}
+function toggleTheme(){const h=document.documentElement;h.getAttribute('data-theme')==='light'?h.removeAttribute('data-theme'):h.setAttribute('data-theme','light');localStorage.setItem('jm-theme',h.getAttribute('data-theme')||'dark')}
+if(localStorage.getItem('jm-theme')==='light')document.documentElement.setAttribute('data-theme','light');
+document.querySelectorAll('.site-check').forEach(cb=>{const u=()=>{cb.closest('.pill').className=cb.checked?'pill pill-amber':'pill pill-muted'};cb.addEventListener('change',u);u()});
+
+const ONBOARD_STEPS=[
+  {icon:'\u{1F44B}',title:'Welcome to JobMatch AI',desc:'Find jobs, match your resume, and track applications \u2014 all in one place.',tab:null},
+  {icon:'\u{1F50D}',title:'Search for Jobs',desc:'Enter keywords and location, then search across Indeed, LinkedIn, and more. Filter by date and export to CSV.',tab:'search'},
+  {icon:'\u{1F3AF}',title:'Job Fit \u2014 Your Resume',desc:'Upload or paste your resume here. Then generate matches to see how well each job fits your profile.',tab:'pipeline'},
+  {icon:'\u{1F4CB}',title:'Quick Compare',desc:'Paste any job description to get an instant match score and keyword analysis \u2014 no search needed.',tab:'quick-compare'},
+  {icon:'\u2728',title:'Optimize Your Bullets',desc:'AI rewrites your resume bullets to target a specific job. Approve, reject, or edit each suggestion.',tab:'optimize'},
+  {icon:'\u{1F4DD}',title:'Resume Editor',desc:'Edit your resume inline \u2014 contact info, skills, experience, education. Changes are re-scored automatically.',tab:'editor'},
+  {icon:'\u270D\uFE0F',title:'Cover Letter & Tracker',desc:'Generate tailored cover letters for your matches. Track applications through saved, applied, and interview stages.',tab:'cover'},
+  {icon:'\u{1F680}',title:"You're all set!",desc:'Click the Tour button in the header anytime to replay this walkthrough.',tab:null}
+];
+let onboardIndex=0;
+function startOnboarding(){onboardIndex=0;document.getElementById('onboard-backdrop').classList.remove('hidden');renderOnboardStep()}
+function dismissOnboarding(){document.getElementById('onboard-backdrop').classList.add('hidden');localStorage.setItem('jm-onboarding-done','1')}
+function renderOnboardStep(){const s=ONBOARD_STEPS[onboardIndex];document.getElementById('onboard-title').innerHTML=`<span style="font-size:20px;margin-right:6px">${s.icon}</span>${esc(s.title)}`;document.getElementById('onboard-desc').textContent=s.desc;
+const prog=document.getElementById('onboard-progress');prog.innerHTML=ONBOARD_STEPS.map((_,i)=>`<span class="onboard-dot ${i<onboardIndex?'done':i===onboardIndex?'active':''}"></span>`).join('');
+document.getElementById('onboard-prev').style.visibility=onboardIndex===0?'hidden':'visible';document.getElementById('onboard-next').textContent=onboardIndex===ONBOARD_STEPS.length-1?'Done':'Next';
+if(s.tab)showTab(s.tab)}
+function onboardNext(){if(onboardIndex<ONBOARD_STEPS.length-1){onboardIndex++;renderOnboardStep()}else dismissOnboarding()}
+function onboardPrev(){if(onboardIndex>0){onboardIndex--;renderOnboardStep()}}
+if(!localStorage.getItem('jm-onboarding-done'))setTimeout(startOnboarding,600);
+
+function toggleSidebar(){const sb=document.querySelector('.sidebar');const ov=document.getElementById('sidebar-overlay');sb.classList.toggle('open');ov.classList.toggle('active')}
+function showTab(name,btn){document.querySelectorAll('section[id^=panel]').forEach(s=>s.classList.add('hidden'));const panel=document.getElementById('panel-'+name);panel.classList.remove('hidden');
+panel.classList.remove('fade-up');void panel.offsetWidth;panel.classList.add('fade-up');
+document.querySelectorAll('.sidebar-nav-item').forEach(t=>t.classList.remove('active'));(btn||document.querySelector(`.sidebar-nav-item[data-tab="${name}"]`))?.classList.add('active');
+if(window.innerWidth<=768){document.querySelector('.sidebar')?.classList.remove('open');document.getElementById('sidebar-overlay')?.classList.remove('active')}
+if(name==='pipeline')updatePipelineTab();if(name==='quick-compare')updateQuickCompareTab();if(name==='optimize')updateOptimizeTab();if(name==='editor')updateEditorTab();updateCoverTab();if(name==='tracker')loadApplications()}
+
+function scoreRing(pct,size=56){const r=22,c=2*Math.PI*r,off=c-(pct/100)*c,col=pct>=70?'var(--green)':pct>=40?'var(--amber)':'var(--red)';
+return`<div class="score-ring" style="width:${size}px;height:${size}px"><svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle class="track" cx="${size/2}" cy="${size/2}" r="${r}"/><circle class="fill" cx="${size/2}" cy="${size/2}" r="${r}" stroke="${col}" style="stroke-dasharray:${c};stroke-dashoffset:${off}"/></svg><div class="value" style="color:${col};font-size:${size<50?12:14}px">${pct}%</div></div>`}
+function progressBar(pct,c){return`<div class="progress"><div class="progress-fill" style="width:${pct}%;background:${c}"></div></div>`}
+
+document.getElementById('search-term').addEventListener('keydown',e=>{if(e.key==='Enter')searchJobs()});
+let locationDebounce=null;
+document.getElementById('search-location').addEventListener('input',function(){const q=this.value.trim();const dd=document.getElementById('location-dropdown');if(q.length<2){dd.innerHTML='';return}clearTimeout(locationDebounce);locationDebounce=setTimeout(async()=>{try{const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=5`,{headers:{'Accept':'application/json','User-Agent':'JobMatchAI/1.0 (job search app)'}});const data=await r.json();dd.innerHTML=data.map(p=>`<div class="location-item"><span class="location-name">${esc(p.display_name)}</span><span class="location-type">${esc(p.type||p.class||'')}</span></div>`).join('')||'';dd.querySelectorAll('.location-item').forEach(item=>{item.addEventListener('click',()=>{document.getElementById('search-location').value=item.querySelector('.location-name').textContent;dd.innerHTML=''})})}catch(e){dd.innerHTML=''}},300)});
+document.getElementById('search-location').addEventListener('blur',()=>setTimeout(()=>{document.getElementById('location-dropdown').innerHTML=''},150));
+document.addEventListener('click',e=>{if(!e.target.closest('.location-wrap'))document.getElementById('location-dropdown').innerHTML=''});
+async function searchJobs(){const btn=document.getElementById('btn-search'),term=document.getElementById('search-term').value.trim();
+if(!term){toast('Enter a job title or keyword','error');return}btn.disabled=true;btn.innerHTML='<span class="spinner"></span> Searching...';
+const sites=[...document.querySelectorAll('.site-check:checked')].map(c=>c.value);
+try{const r=await fetch(API+'/api/jobs/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({search_term:term,location:document.getElementById('search-location').value,sites:sites.length?sites:['indeed'],results_wanted:+document.getElementById('search-count').value,is_remote:document.getElementById('search-remote').checked})});
+if(!r.ok)throw new Error(await parseError(r));const d=await r.json();state.searchId=d.search_id;state.searchTerm=term;state.jobs=d.jobs;state.allJobs=d.jobs;renderJobs(d);toast(`Found ${d.total_jobs} jobs`)}
+catch(e){document.getElementById('search-results').innerHTML=`<div class="card" style="border-left:3px solid var(--red)"><p class="text-sm" style="color:var(--red)">${esc(e.message)}</p></div>`}
+finally{btn.disabled=false;btn.innerHTML='Search Jobs'}}
+
+function renderJobs(d){const el=document.getElementById('search-results');
+if(!d.jobs.length){el.innerHTML='<div class="empty-state"><div style="font-size:32px;margin-bottom:8px">\u{1F50D}</div><p class="text-sm">No jobs found. Try different keywords.</p></div>';return}
+el.innerHTML=`<div class="flex-between mb-md"><span class="mono text-xs text-dim">${d.total_jobs} results</span><a href="${API}/api/export/jobs/${d.search_id}" class="btn btn-ghost btn-sm">↓ CSV</a></div>
+<div class="flex-wrap mb-md" style="gap:6px"><span class="text-xs text-dim" style="line-height:22px">Filter:</span>
+<button onclick="filterJobsByDate(null)" class="pill pill-amber date-filter" data-range="all">All</button>
+<button onclick="filterJobsByDate(7)" class="pill pill-muted date-filter" data-range="7">&lt;7d</button>
+<button onclick="filterJobsByDate(30)" class="pill pill-muted date-filter" data-range="30">&lt;30d</button>
+<span style="color:var(--border)">·</span>
+<button onclick="sortJobs('newest')" class="pill pill-amber sort-btn" data-sort="newest">Newest</button>
+<button onclick="sortJobs('oldest')" class="pill pill-muted sort-btn" data-sort="oldest">Oldest</button>
+</div><div id="job-cards"></div>`;renderJobCards(d.jobs)}
+
+function renderJobCards(jobs){const el=document.getElementById('job-cards');
+if(!jobs.length){el.innerHTML='<div class="empty-state"><p class="text-sm">No jobs match this filter.</p></div>';return}
+el.innerHTML=jobs.map((j,i)=>`<div class="card fade-up" style="animation-delay:${i*30}ms">
+<div class="flex-between" style="align-items:flex-start"><div style="min-width:0;flex:1">
+<div class="font-semibold text-sm truncate" style="color:var(--bright)">${esc(j.title)}</div>
+<div class="text-xs text-dim" style="margin-top:3px">${esc(j.company||'Unknown')} · ${esc(j.location||'')}${j.date_posted?' · '+esc(j.date_posted):''}</div></div>
+<div style="text-align:right;flex-shrink:0">${j.min_amount?`<div class="mono text-sm text-amber">$${fmtK(j.min_amount)}${j.max_amount?'–$'+fmtK(j.max_amount):''}</div>`:''}
+<div class="flex-wrap" style="justify-content:flex-end;margin-top:4px;gap:4px">${j.is_remote?'<span class="pill pill-green" style="font-size:10px">Remote</span>':''}<span class="pill pill-muted" style="font-size:10px">${esc(j.site)}</span></div></div></div>
+${j.description?`<p class="text-xs text-dim line-clamp-2" style="margin-top:8px">${esc(j.description.slice(0,200))}</p>`:''}
+${j.job_url?`<a href="${esc(j.job_url)}" target="_blank" rel="noopener" class="text-xs text-amber" style="margin-top:8px;display:inline-block;text-decoration:none">View posting →</a>`:''}</div>`).join('')}
+
+function filterJobsByDate(days){document.querySelectorAll('.date-filter').forEach(b=>{b.className=(days===null?b.dataset.range==='all':b.dataset.range===String(days))?'pill pill-amber date-filter':'pill pill-muted date-filter'});
+if(!state.allJobs)return;const now=new Date();let f;if(days===null)f=state.allJobs;else if(days>0)f=state.allJobs.filter(j=>j.date_posted&&(now-new Date(j.date_posted))/864e5<=days);else f=state.allJobs.filter(j=>!j.date_posted||(now-new Date(j.date_posted))/864e5>Math.abs(days));renderJobCards(f)}
+function sortJobs(dir){document.querySelectorAll('.sort-btn').forEach(b=>{b.className=b.dataset.sort===dir?'pill pill-amber sort-btn':'pill pill-muted sort-btn'});if(!state.allJobs)return;renderJobCards([...state.allJobs].sort((a,b)=>{const da=new Date(a.date_posted||'1970'),db=new Date(b.date_posted||'1970');return dir==='newest'?db-da:da-db}))}
+
+async function loadSearchHistory(){const p=document.getElementById('search-history-panel');if(!p.classList.contains('hidden')){p.classList.add('hidden');return}
+try{const r=await fetch(API+'/api/searches');if(!r.ok)throw new Error('Failed');const d=await r.json();
+if(!d.searches.length)p.innerHTML='<p class="text-xs text-dim" style="padding:8px">No previous searches.</p>';
+else p.innerHTML=`<div class="card" style="padding:8px">${d.searches.map(s=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:var(--radius-sm);cursor:pointer;transition:background .15s" onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background=''" onclick="reloadSearch('${s.search_id}')"><span class="text-sm"><span class="font-semibold">${esc(s.search_term)}</span> <span class="text-dim text-xs">${esc(s.location||'')}</span></span><span class="mono text-xs text-dim">${s.job_count}</span></div>`).join('')}</div>`;
+p.classList.remove('hidden')}catch(e){toast('Failed to load history','error')}}
+async function reloadSearch(id){try{const r=await fetch(API+'/api/searches/'+id+'/jobs');if(!r.ok)throw new Error('Failed');const d=await r.json();state.searchId=d.search_id;state.searchTerm=d.jobs[0]?.title||'Previous';state.jobs=d.jobs;state.allJobs=d.jobs;renderJobs(d);document.getElementById('search-history-panel')?.classList.add('hidden');toast('Loaded previous search')}catch(e){toast(e.message,'error')}}
+
+function setResumeMode(mode){document.querySelectorAll('.resume-mode-tab').forEach(t=>{t.className=t.dataset.mode===mode?'pill pill-amber resume-mode-tab':'pill pill-muted resume-mode-tab'});
+document.getElementById('pipe-dropzone').classList.toggle('hidden',mode==='paste');
+document.getElementById('pipe-paste').classList.toggle('hidden',mode==='upload')}
+function handleDrop(e){e.preventDefault();if(e.dataTransfer?.files[0]){document.getElementById('resume-file').files=e.dataTransfer.files;uploadResume()}}
+async function uploadResume(){const file=document.getElementById('resume-file').files[0];if(!file)return;const form=new FormData();form.append('file',file);const el=document.getElementById('resume-result');
+el.innerHTML='<div class="card" style="text-align:center;padding:24px"><span class="spinner"></span><p class="text-xs text-dim" style="margin-top:8px">Parsing resume...</p></div>';
+try{const r=await fetch(API+'/api/resume/upload',{method:'POST',body:form});if(!r.ok)throw new Error(await parseError(r));const d=await r.json();state.resumeId=d.id;state.resumeName=d.filename;state.resumeData=d;editorData=null;renderResume(d);renderResumeBar(d);updatePipelineTab();updateQuickCompareTab();toast('Resume parsed');if(state.searchId)generateMatches()}catch(e){el.innerHTML=`<div class="card" style="border-left:3px solid var(--red)"><p class="text-sm" style="color:var(--red)">${esc(e.message)}</p></div>`}}
+async function pasteResume(){const raw=document.getElementById('resume-paste-text').value.trim();if(raw.length<50){toast('Paste at least 50 characters','error');return}
+const btn=document.getElementById('btn-paste-resume');btn.disabled=true;btn.innerHTML='<span class="spinner"></span> Parsing...';
+const el=document.getElementById('resume-result');el.innerHTML='<div class="card" style="text-align:center;padding:24px"><span class="spinner"></span><p class="text-xs text-dim" style="margin-top:8px">Parsing resume...</p></div>';el.classList.remove('hidden');
+try{const r=await fetch(API+'/api/resume/paste',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({raw_text:raw})});if(!r.ok)throw new Error(await parseError(r));const d=await r.json();state.resumeId=d.id;state.resumeName=d.filename;state.resumeData=d;editorData=null;renderResume(d);renderResumeBar(d);updatePipelineTab();updateQuickCompareTab();toast('Resume parsed');if(state.searchId)generateMatches()}catch(e){el.innerHTML=`<div class="card" style="border-left:3px solid var(--red)"><p class="text-sm" style="color:var(--red)">${esc(e.message)}</p></div>`}finally{btn.disabled=false;btn.innerHTML='Parse Resume'}}
+
+function renderResume(r){const el=document.getElementById('resume-result');const score=r.resume_score?.total||0,det=r.resume_score?.details||{};
+const bk=[{l:'Skills',p:det.skills||0,m:25},{l:'Experience',p:det.experience||0,m:25},{l:'Contact',p:det.contact||0,m:20},{l:'Education',p:det.education||0,m:15},{l:'Summary',p:det.summary||0,m:15}];
+el.innerHTML=`<div class="card fade-up"><div class="flex-between" style="margin-bottom:16px"><div><div class="font-semibold text-sm" style="color:var(--bright)">${esc(r.filename)}</div>
+${r.current_title?`<div class="text-xs text-dim" style="margin-top:2px">${esc(r.current_title)}${r.years_experience?' · '+r.years_experience+' years':''}</div>`:''}</div>${scoreRing(score)}</div>
+<div style="display:grid;gap:8px">${bk.map(s=>{const pct=Math.round(s.p/s.m*100),c=pct>=80?'var(--green)':pct>=40?'var(--amber)':'var(--red)';return`<div class="flex-center"><span class="text-xs text-dim" style="width:76px;flex-shrink:0">${s.l}</span><div style="flex:1">${progressBar(pct,c)}</div><span class="mono text-xs text-dim" style="width:40px;text-align:right">${s.p}/${s.m}</span></div>`}).join('')}</div></div>
+${r.personal_info&&Object.values(r.personal_info).some(v=>v)?`<div class="card fade-up" style="animation-delay:40ms"><div class="label" style="margin-bottom:8px">Contact</div><div class="grid-2 text-sm">
+${r.personal_info.name?`<div><span class="text-dim">Name </span><span style="color:var(--bright)">${esc(r.personal_info.name)}</span></div>`:''}
+${r.personal_info.email?`<div><span class="text-dim">Email </span><span style="color:var(--bright)">${esc(r.personal_info.email)}</span></div>`:''}
+${r.personal_info.phone?`<div><span class="text-dim">Phone </span><span style="color:var(--bright)">${esc(r.personal_info.phone)}</span></div>`:''}
+</div></div>`:''}
+${r.skills?.length?`<div class="card fade-up" style="animation-delay:80ms"><div class="label" style="margin-bottom:8px">Skills · ${r.skills.length}</div><div class="flex-wrap">${r.skills.map(s=>`<span class="pill pill-amber">${esc(s)}</span>`).join('')}</div></div>`:''}
+${r.summary?`<div class="card fade-up" style="animation-delay:120ms"><div class="label" style="margin-bottom:8px">Summary</div><p class="text-sm text-dim">${esc(r.summary)}</p></div>`:''}`}
+
+async function generateMatches(){const btn=document.getElementById('btn-match');btn.disabled=true;btn.innerHTML='<span class="spinner"></span> Matching...';
+try{const r=await fetch(API+'/api/matches',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({resume_id:state.resumeId,search_id:state.searchId})});if(!r.ok)throw new Error(await parseError(r));const d=await r.json();state.matches=d.matches;renderMatches(d);updateCoverTab();toast(`${d.total_matches} matches`)}
+catch(e){document.getElementById('match-results').innerHTML=`<div class="card" style="border-left:3px solid var(--red)"><p class="text-sm" style="color:var(--red)">${esc(e.message)}</p></div>`}finally{btn.disabled=false;btn.innerHTML='Generate Matches'}}
+
+function renderMatches(d){const el=document.getElementById('match-results');if(!d.matches.length){el.innerHTML='<div class="empty-state"><div style="font-size:32px;margin-bottom:8px">\u{1F3AF}</div><p class="text-sm">No matches found for this search</p><p class="text-xs text-dim" style="margin-top:4px">Try a broader search or update your resume skills</p></div>';return}
+el.innerHTML=`<div class="flex-between mb-md"><span class="mono text-xs text-dim">${d.total_matches} matches</span><a href="${API}/api/export/matches/${state.searchId}?resume_id=${state.resumeId}" class="btn btn-ghost btn-sm">↓ CSV</a></div>
+${d.matches.map((m,i)=>`<div class="card fade-up" style="animation-delay:${i*40}ms"><div class="flex-between" style="align-items:flex-start;margin-bottom:10px"><div style="flex:1;min-width:0"><div class="font-semibold text-sm truncate" style="color:var(--bright)">${esc(m.job.title)}</div><div class="text-xs text-dim" style="margin-top:2px">${esc(m.job.company||'')} · ${esc(m.job.location||'')}</div></div>${scoreRing(Math.round(m.score*100),48)}</div>
+${m.skills_matched.length?`<div class="flex-wrap" style="margin-bottom:6px">${m.skills_matched.map(s=>`<span class="pill pill-green" style="font-size:10px">${esc(s)}</span>`).join('')}</div>`:''}
+${m.skills_missing.length?`<div class="flex-wrap" style="margin-bottom:6px">${m.skills_missing.slice(0,5).map(s=>`<span class="pill pill-red" style="font-size:10px">${esc(s)}</span>`).join('')}${m.skills_missing.length>5?`<span class="text-xs text-dim">+${m.skills_missing.length-5}</span>`:''}</div>`:''}
+<div class="text-xs text-dim" style="margin-top:6px">${m.reasons.map(r=>'<span style="margin-right:10px">• '+esc(r)+'</span>').join('')}</div>
+<div class="flex-wrap" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)"><button onclick="toggleMatchCompare('${m.job.id}',this)" class="btn btn-ghost btn-sm" id="cmp-btn-${m.job.id}">Compare ▾</button><button onclick="trackJob('${m.job.id}','saved',this)" class="btn btn-ghost btn-sm">☆ Save</button><button onclick="trackJob('${m.job.id}','applied',this)" class="btn btn-primary btn-sm">✓ Applied</button></div><div id="cmp-panel-${m.job.id}" style="margin-top:12px"></div></div>`).join('')}`}
+
+function updateCoverTab(){const ok=state.resumeId&&state.matches.length;document.getElementById('cover-prereqs').classList.toggle('hidden',!!ok);document.getElementById('cover-ready').classList.toggle('hidden',!ok);
+if(ok)document.getElementById('cover-job').innerHTML=state.matches.map(m=>`<option value="${m.job.id}">${esc(m.job.title)} — ${esc(m.job.company||'')}</option>`).join('')}
+
+async function generateCoverLetter(){const btn=document.getElementById('btn-cover');btn.disabled=true;btn.innerHTML='<span class="spinner"></span> Generating...';
+try{const r=await fetch(API+'/api/cover-letter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({resume_id:state.resumeId,job_id:document.getElementById('cover-job').value,tone:document.getElementById('cover-tone').value,custom_instructions:document.getElementById('cover-instructions').value||null})});
+if(!r.ok)throw new Error(await parseError(r));const d=await r.json();renderCoverLetter(d);toast('Cover letter generated')}catch(e){const el=document.getElementById('cover-result');el.innerHTML=`<div class="card" style="border-left:3px solid var(--red)"><p class="text-sm" style="color:var(--red)">${esc(e.message)}</p></div>`;el.classList.remove('hidden')}finally{btn.disabled=false;btn.innerHTML='Generate Cover Letter'}}
+
+function renderCoverLetter(cl){const el=document.getElementById('cover-result');el.classList.remove('hidden');
+el.innerHTML=`<div class="card fade-up"><div class="flex-between" style="margin-bottom:16px"><div><div class="font-semibold text-sm" style="color:var(--bright)">${esc(cl.job_title||'')} at ${esc(cl.company||'')}</div><div class="text-xs text-dim" style="margin-top:2px">Via <span class="text-amber font-semibold">${cl.generation_method==='claude_api'?'Claude AI':'Template'}</span> · ${esc(cl.tone)}</div></div><button onclick="copyText(this)" class="btn btn-ghost btn-sm">Copy</button></div><div id="cover-letter-body" style="white-space:pre-wrap;font-size:14px;line-height:1.7">${esc(cl.body)}</div></div>`}
+function copyText(btn){const t=document.getElementById('cover-letter-body')?.textContent;if(t){navigator.clipboard.writeText(t);btn.textContent='Copied!';setTimeout(()=>btn.textContent='Copy',1500)}}
+
+const ST={saved:{c:'var(--blue)',pill:'pill-blue',i:'☆',l:'Saved'},applied:{c:'var(--amber)',pill:'pill-amber',i:'✓',l:'Applied'},interview:{c:'var(--purple)',pill:'pill-purple',i:'◉',l:'Interview'},offer:{c:'var(--green)',pill:'pill-green',i:'★',l:'Offer'},rejected:{c:'var(--red)',pill:'pill-red',i:'✕',l:'Rejected'},withdrawn:{c:'var(--dim)',pill:'pill-muted',i:'–',l:'Withdrawn'}};
+let currentFilter=null;
+async function trackJob(jid,status,btn){try{const r=await fetch(API+'/api/applications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({job_id:jid,resume_id:state.resumeId,status})});if(!r.ok)throw new Error(await parseError(r));if(btn){btn.textContent='✓ Tracked';btn.disabled=true;setTimeout(()=>{btn.textContent=status==='saved'?'☆ Save':'✓ Applied';btn.disabled=false},1500)}toast(`Job ${status==='saved'?'saved':'marked applied'}`)}catch(e){toast(e.message,'error')}}
+function filterApps(s){currentFilter=s;document.querySelectorAll('.app-filter').forEach(b=>{b.className=`pill ${b.dataset.status===(s||'all')?'pill-amber':'pill-muted'} app-filter`});loadApplications()}
+async function loadApplications(){try{const r=await fetch(API+'/api/applications'+(currentFilter?'?status='+currentFilter:''));if(!r.ok)throw new Error('Failed');const d=await r.json();renderTrackerStats(d.applications);renderTrackerList(d.applications)}catch(e){document.getElementById('tracker-list').innerHTML=`<div class="card" style="border-left:3px solid var(--red)"><p class="text-sm" style="color:var(--red)">${esc(e.message)}</p></div>`}}
+function renderTrackerStats(apps){const cts={saved:0,applied:0,interview:0,offer:0,rejected:0,withdrawn:0};apps.forEach(a=>{if(cts[a.status]!==undefined)cts[a.status]++});
+document.getElementById('tracker-stats').innerHTML=Object.entries(ST).map(([k,v])=>`<div class="card" style="text-align:center;padding:10px;cursor:pointer" onclick="filterApps('${k}')"><div style="font-size:16px">${v.i}</div><div class="mono" style="font-size:18px;font-weight:700;color:${v.c};margin:2px 0">${cts[k]}</div><div class="text-xs text-dim">${v.l}</div></div>`).join('')}
+function renderTrackerList(apps){const el=document.getElementById('tracker-list');if(!apps.length){el.innerHTML='<div class="empty-state"><div style="font-size:28px;margin-bottom:8px">📋</div><p class="text-sm">No applications tracked</p><p class="text-xs">Save or apply from the Matches tab</p></div>';return}
+el.innerHTML=apps.map((a,i)=>{const cfg=ST[a.status]||ST.saved;const dt=a.applied_date?new Date(a.applied_date).toLocaleDateString():'';
+return`<div class="card fade-up" style="animation-delay:${i*30}ms"><div class="flex-between" style="align-items:flex-start"><div style="flex:1;min-width:0">
+<div class="flex-center" style="margin-bottom:6px;gap:6px"><span class="pill ${cfg.pill}">${cfg.i} ${cfg.l}</span>${dt?`<span class="text-xs text-dim">${dt}</span>`:''}</div>
+<div class="font-semibold text-sm truncate" style="color:var(--bright)">${esc(a.job.title)}</div>
+<div class="text-xs text-dim" style="margin-top:2px">${esc(a.job.company||'')} · ${esc(a.job.location||'')}</div>
+${a.notes?`<div class="text-xs text-dim" style="margin-top:6px;font-style:italic">"${esc(a.notes)}"</div>`:''}</div>
+<div class="flex-center" style="gap:4px;flex-shrink:0"><button onclick="openEditModal('${a.id}','${a.status}','${esc(a.notes||'').replace(/'/g,"&#39;")}')" class="btn btn-ghost btn-sm">Edit</button><button onclick="deleteApp('${a.id}')" class="btn btn-ghost btn-sm" style="color:var(--red);border-color:transparent">✕</button></div></div></div>`}).join('')}
+
+function openEditModal(id,s,n){document.getElementById('edit-app-id').value=id;document.getElementById('edit-status').value=s;document.getElementById('edit-notes').value=n;document.getElementById('edit-modal').classList.remove('hidden')}
+function closeEditModal(){document.getElementById('edit-modal').classList.add('hidden')}
+async function saveAppEdit(){try{const r=await fetch(API+'/api/applications/'+document.getElementById('edit-app-id').value,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:document.getElementById('edit-status').value,notes:document.getElementById('edit-notes').value})});if(!r.ok)throw new Error(await parseError(r));closeEditModal();loadApplications();toast('Updated')}catch(e){toast(e.message,'error')}}
+async function deleteApp(id){if(!confirm('Remove from tracker?'))return;try{const r=await fetch(API+'/api/applications/'+id,{method:'DELETE'});if(!r.ok)throw new Error('Failed');loadApplications();toast('Removed')}catch(e){toast(e.message,'error')}}
+
+fetch(API+'/api/health').then(r=>r.json()).then(d=>{document.getElementById('status-badge').innerHTML=d.ai_enabled?'<span style="color:var(--green)">● AI</span>':'<span class="text-dim">● Template</span>'}).catch(()=>{});
+
+// ── Pipeline Tab ──────────────────────────────────────────
+
+function updatePipelineTab(){
+const hasResume=!!state.resumeId;
+const hasSearch=!!state.searchId;
+const isPasteMode=document.querySelector('.resume-mode-tab[data-mode="paste"]')?.classList.contains('pill-amber');
+// Dropzone / paste / compact bar — when no resume, show only the active mode
+document.getElementById('pipe-dropzone').classList.toggle('hidden',hasResume||!!isPasteMode);
+document.getElementById('pipe-paste').classList.toggle('hidden',hasResume||!isPasteMode);
+document.getElementById('pipe-resume-bar').classList.toggle('hidden',!hasResume);
+// Matches section
+document.getElementById('pipe-matches').classList.toggle('hidden',!hasResume||!hasSearch);
+document.getElementById('pipe-no-search').classList.toggle('hidden',!hasResume||hasSearch);
+// Update match header
+if(hasResume&&hasSearch){
+document.getElementById('match-resume-name').textContent=state.resumeName;
+document.getElementById('match-search-term').textContent=`"${state.searchTerm}" (${state.jobs.length} jobs)`}}
+
+function renderResumeBar(r){
+const score=r.resume_score?.total||0;
+const skillCount=r.skills?.length||0;
+document.getElementById('pipe-resume-bar').innerHTML=`<div class="card fade-up" style="padding:12px 16px"><div class="flex-between">
+<div class="flex-center"><span style="font-size:20px">📄</span>
+<div><div class="font-semibold text-sm" style="color:var(--bright)">${esc(r.filename)}</div>
+<div class="text-xs text-dim">${r.current_title?esc(r.current_title)+' · ':''}${skillCount} skills</div></div></div>
+<div class="flex-center" style="gap:12px">${scoreRing(score,40)}
+<button onclick="showResumeDetail()" class="btn btn-ghost btn-sm" id="btn-resume-toggle">Hide</button>
+<button onclick="showTab('editor')" class="btn btn-ghost btn-sm">✎ Edit</button>
+<button onclick="reUploadResume()" class="btn btn-ghost btn-sm">Re-upload</button></div></div></div>`}
+
+function showResumeDetail(){
+const el=document.getElementById('resume-result');
+el.classList.toggle('hidden');
+document.getElementById('btn-resume-toggle').textContent=el.classList.contains('hidden')?'Details':'Hide'}
+
+function reUploadResume(){
+state.resumeId=null;state.resumeName=null;state.resumeData=null;
+editorData=null;editorDirty=false;
+document.getElementById('pipe-resume-bar').classList.add('hidden');
+document.getElementById('resume-result').innerHTML='';
+document.getElementById('resume-file').value='';
+document.getElementById('resume-paste-text').value='';
+updatePipelineTab();updateQuickCompareTab();updateCoverTab()}
+
+function updateQuickCompareTab(){
+const hasResume=!!state.resumeId;
+document.getElementById('quick-compare-prereqs').classList.toggle('hidden',hasResume);
+document.getElementById('quick-compare-ready').classList.toggle('hidden',!hasResume)}
+
+// ── Inline Compare on Match Cards ────────────────────────
+
+async function toggleMatchCompare(jobId,btn){
+const panel=document.getElementById('cmp-panel-'+jobId);
+// If already expanded, collapse it
+if(state.expandedCompareId===jobId){
+panel.classList.remove('expanded');setTimeout(()=>{panel.innerHTML=''},400);
+btn.textContent='Compare ▾';state.expandedCompareId=null;return}
+// Collapse any previously expanded
+if(state.expandedCompareId){
+const prev=document.getElementById('cmp-panel-'+state.expandedCompareId);
+if(prev){prev.classList.remove('expanded');setTimeout(()=>{prev.innerHTML=''},400)}
+const prevBtn=document.getElementById('cmp-btn-'+state.expandedCompareId);
+if(prevBtn)prevBtn.textContent='Compare ▾'}
+state.expandedCompareId=jobId;
+// Check cache
+if(state.compareCache[jobId]){
+renderInlineCompare(jobId,state.compareCache[jobId]);btn.textContent='Compare ▲';return}
+// Fetch comparison
+btn.disabled=true;btn.innerHTML='<span class="spinner"></span> Comparing...';
+try{const r=await fetch(API+'/api/compare/resume-to-job',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({resume_id:state.resumeId,job_id:jobId})});
+if(!r.ok)throw new Error(await parseError(r));
+const d=await r.json();state.compareCache[jobId]=d;
+renderInlineCompare(jobId,d);btn.textContent='Compare ▲';toast('Comparison loaded')}
+catch(e){toast(e.message,'error');state.expandedCompareId=null}
+finally{btn.disabled=false;if(btn.textContent.includes('Comparing'))btn.textContent='Compare ▾'}}
+
+function renderInlineCompare(jobId,rpt){
+const panel=document.getElementById('cmp-panel-'+jobId);
+panel.innerHTML=`<div style="border-top:1px solid var(--border);padding-top:12px">
+${renderCompareHero(rpt)}
+<div class="mt-md">${renderCompareBreakdown(rpt.breakdown,rpt.weights_used)}</div>
+<div class="mt-md">${renderCompareSkills(rpt.hard_skills,rpt.soft_skills)}</div>
+<div class="mt-md">${renderCompareKeywords(rpt.keyword_report)}</div>
+<div class="mt-md">${renderCompareTips(rpt.tips)}</div>
+<div class="mt-md" style="text-align:center;padding:12px 0;border-top:1px solid var(--border)">
+<button onclick="goOptimizeForJob('${jobId}')" class="btn btn-primary">✨ Optimize Resume for This Job</button>
+</div></div>`;
+requestAnimationFrame(()=>{panel.classList.add('expanded');panel.scrollIntoView({behavior:'smooth',block:'nearest'})})}
+
+// ── Quick Compare (paste JD) ─────────────────────────────
+
+async function runQuickCompare(){
+const btn=document.getElementById('btn-quick-compare');
+const jd=document.getElementById('compare-jd-text').value.trim();
+if(jd.length<20){toast('Job description must be at least 20 characters','error');return}
+btn.disabled=true;btn.innerHTML='<span class="spinner"></span> Comparing...';
+try{const r=await fetch(API+'/api/compare/resume-to-jd',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({resume_id:state.resumeId,jd_text:jd,jd_title:document.getElementById('compare-jd-title').value.trim()||undefined})});
+if(!r.ok)throw new Error(await parseError(r));
+const d=await r.json();
+const el=document.getElementById('quick-compare-result');
+el.innerHTML=`${renderCompareHero(d)}
+<div class="mt-md">${renderCompareBreakdown(d.breakdown,d.weights_used)}</div>
+<div class="mt-md">${renderCompareSkills(d.hard_skills,d.soft_skills)}</div>
+<div class="mt-md">${renderCompareKeywords(d.keyword_report)}</div>
+<div class="mt-md">${renderCompareTips(d.tips)}</div>
+${state.matches.length?`<div class="mt-md" style="text-align:center;padding:12px 0;border-top:1px solid var(--border)">
+<p class="text-xs text-dim" style="margin-bottom:8px">Want to optimize your resume for a matched job?</p>
+<button onclick="showTab('optimize')" class="btn btn-primary">✨ Go to Optimize Tab</button></div>`:''}`;
+toast('Comparison complete')}
+catch(e){toast(e.message,'error')}
+finally{btn.disabled=false;btn.innerHTML='Compare'}}
+
+function renderCompareHero(rpt){
+const pct=rpt.match_pct||0;
+const expLabel=(rpt.experience_alignment||'unknown').replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+return`<div class="card fade-up"><div class="compare-hero">
+${scoreRing(pct,100)}
+<div style="flex:1;min-width:0">
+<div style="font-size:24px;font-weight:700;color:var(--bright)">${pct}% Match</div>
+<div class="text-sm text-dim" style="margin-top:4px">${esc(rpt.recommendation||'')}</div>
+<div class="hero-stats">
+<div class="hero-stat">Hard Skills: <b>${rpt.hard_skills.match_rate}%</b> (${rpt.hard_skills.matched.length}/${rpt.hard_skills.matched.length+rpt.hard_skills.missing.length})</div>
+<div class="hero-stat">Soft Skills: <b>${rpt.soft_skills.match_rate}%</b> (${rpt.soft_skills.matched.length}/${rpt.soft_skills.matched.length+rpt.soft_skills.missing.length})</div>
+<div class="hero-stat">Experience: <b>${esc(expLabel)}</b></div>
+<div class="hero-stat">Title: <b>${rpt.title_match_pct}%</b></div>
+<div class="hero-stat">Education: <b>${rpt.education_match?'Match':'Gap'}</b></div>
+<div class="hero-stat">Keywords: <b>${rpt.total_matched}/${rpt.total_jd_keywords}</b></div>
+</div></div></div></div>`}
+
+function renderCompareBreakdown(bd,wt){
+if(!bd)return'';
+const axes=[
+{key:'hard_skills',label:'Hard Skills'},{key:'soft_skills',label:'Soft Skills'},
+{key:'experience',label:'Experience'},{key:'title',label:'Title Match'},
+{key:'education',label:'Education'},{key:'location',label:'Location'},{key:'salary',label:'Salary'}];
+const rows=axes.map(a=>{
+const s=Math.round((bd[a.key+'_score']||0)*100);
+const w=Math.round((wt[a.key]||bd[a.key+'_weight']||0)*100);
+const c=s>=70?'var(--green)':s>=40?'var(--amber)':'var(--red)';
+return`<div class="breakdown-row"><span class="bd-label">${a.label}</span><div class="bd-bar">${progressBar(s,c)}</div><span class="bd-pct" style="color:${c}">${s}%</span><span class="bd-wt">${w}%w</span></div>`}).join('');
+return`<div class="card fade-up" style="animation-delay:60ms"><div class="label" style="margin-bottom:10px">Scoring Breakdown</div>${rows}</div>`}
+
+function renderCompareSkills(hard,soft){
+const matched=[...hard.matched,...soft.matched].sort();
+const missing=[...hard.missing,...soft.missing].sort();
+return`<div class="compare-skills-split">
+<div class="card fade-up" style="animation-delay:120ms"><div class="flex-between" style="margin-bottom:10px"><span class="label" style="margin:0">Matched Skills</span><span class="pill pill-green" style="font-size:10px">${matched.length}</span></div>
+${matched.length?`<div class="flex-wrap">${matched.map(s=>`<span class="pill pill-green">${esc(s)}</span>`).join('')}</div>`:'<p class="text-xs text-dim">No matching skills found</p>'}</div>
+<div class="card fade-up" style="animation-delay:160ms"><div class="flex-between" style="margin-bottom:10px"><span class="label" style="margin:0">Missing from Resume</span><span class="pill pill-red" style="font-size:10px">${missing.length}</span></div>
+${missing.length?`<div class="flex-wrap">${missing.map(s=>`<span class="pill pill-red">${esc(s)}</span>`).join('')}</div>`:'<p class="text-xs text-dim">No gaps — great coverage!</p>'}</div></div>`}
+
+function renderCompareKeywords(kw){
+if(!kw||!kw.length)return'';
+return`<div class="card fade-up" style="animation-delay:200ms;padding:0;overflow:hidden">
+<div style="padding:14px 16px 10px"><div class="flex-between"><span class="label" style="margin:0">Keyword Analysis</span>
+<div class="flex-wrap" style="gap:4px">
+<button onclick="filterKeywordTable('all',this)" class="pill pill-amber kw-filter" data-kf="all">All (${kw.length})</button>
+<button onclick="filterKeywordTable('matched',this)" class="pill pill-muted kw-filter" data-kf="matched">Matched</button>
+<button onclick="filterKeywordTable('missing',this)" class="pill pill-muted kw-filter" data-kf="missing">Missing</button>
+<button onclick="filterKeywordTable('hard',this)" class="pill pill-muted kw-filter" data-kf="hard">Hard</button>
+<button onclick="filterKeywordTable('soft',this)" class="pill pill-muted kw-filter" data-kf="soft">Soft</button>
+</div></div></div>
+<div style="overflow-x:auto"><table class="kw-table"><thead><tr><th>Keyword</th><th>In Resume</th><th>JD Freq</th><th class="sm-hide">Resume Freq</th><th>Category</th><th>Importance</th></tr></thead>
+<tbody>${kw.map(k=>{
+const impPill=k.importance==='high'?'pill-red':k.importance==='medium'?'pill-amber':'pill-muted';
+const cat=(k.category||'').replace(/_/g,' ');
+return`<tr data-inresume="${k.in_resume}" data-type="${k.type||''}">
+<td class="font-semibold" style="color:var(--bright)">${esc(k.keyword)}</td>
+<td>${k.in_resume?'<span class="kw-check">&#10003;</span>':'<span class="kw-miss">&#10007;</span>'}</td>
+<td class="mono text-dim">${k.jd_count||0}</td>
+<td class="mono text-dim sm-hide">${k.resume_count||0}</td>
+<td class="text-xs text-dim">${esc(cat)}</td>
+<td><span class="pill ${impPill}" style="font-size:10px">${esc(k.importance||'low')}</span></td></tr>`}).join('')}
+</tbody></table></div></div>`}
+
+function filterKeywordTable(f,btn){
+const container=btn?btn.closest('.card')||document:document;
+container.querySelectorAll('.kw-filter').forEach(b=>{b.className=`pill ${b.dataset.kf===f?'pill-amber':'pill-muted'} kw-filter`});
+container.querySelectorAll('tbody tr').forEach(tr=>{
+let show=true;
+if(f==='matched')show=tr.dataset.inresume==='true';
+else if(f==='missing')show=tr.dataset.inresume==='false';
+else if(f==='hard')show=tr.dataset.type==='hard_skill';
+else if(f==='soft')show=tr.dataset.type==='soft_skill';
+tr.style.display=show?'':'none'})}
+
+function renderCompareTips(tips){
+if(!tips||!tips.length)return'';
+return`<div class="card fade-up" style="animation-delay:240ms"><div class="label" style="margin-bottom:10px">Recommendations</div>
+${tips.map(t=>{const cls=t.toUpperCase().includes('HIGH PRIORITY')?'tip-high':t.toLowerCase().includes('almost there')||t.toLowerCase().includes('great')||t.toLowerCase().includes('strong')?'tip-positive':'';
+return`<div class="tip-row ${cls}">${esc(t)}</div>`}).join('')}</div>`}
+
+// ── Optimize Tab ─────────────────────────────────────────
+
+function updateOptimizeTab(){
+const hasMatches=state.resumeId&&state.matches.length;
+document.getElementById('opt-prereqs').classList.toggle('hidden',!!hasMatches);
+document.getElementById('opt-ready').classList.toggle('hidden',!hasMatches);
+if(hasMatches){
+document.getElementById('opt-resume-name').textContent=state.resumeName;
+const sel=document.getElementById('opt-job-select');
+sel.innerHTML=state.matches.map(m=>`<option value="${m.job.id}">${esc(m.job.title)} — ${esc(m.job.company||'')}</option>`).join('');
+// Pre-select if navigated from a specific job
+if(state.optimizeTargetJobId){sel.value=state.optimizeTargetJobId;state.optimizeTargetJobId=null}}}
+
+function goOptimizeForJob(jobId){
+state.optimizeTargetJobId=jobId;
+showTab('optimize',document.querySelector('.sidebar-nav-item[data-tab="optimize"]'))}
+
+async function runOptimize(){
+const btn=document.getElementById('btn-optimize');
+const jobId=document.getElementById('opt-job-select').value;
+if(!jobId){toast('Select a target job','error');return}
+btn.disabled=true;btn.innerHTML='<span class="spinner"></span> Optimizing...';
+const el=document.getElementById('opt-results');
+el.innerHTML='<div class="card" style="text-align:center;padding:32px"><span class="spinner"></span><p class="text-xs text-dim" style="margin-top:10px">Rewriting bullets to match the job description...</p></div>';
+try{
+const r=await fetch(API+'/api/optimize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({resume_id:state.resumeId,job_id:jobId,sections:['experience','summary']})});
+if(!r.ok)throw new Error(await parseError(r));
+const d=await r.json();
+state.optimizedBullets=d.bullets;
+renderOptimizedBullets(d);
+toast(`${d.total_bullets} bullets optimized`)}
+catch(e){el.innerHTML=`<div class="card" style="border-left:3px solid var(--red)"><p class="text-sm" style="color:var(--red)">${esc(e.message)}</p></div>`;document.getElementById('opt-actions').classList.add('hidden')}
+finally{btn.disabled=false;btn.innerHTML='Optimize Bullets'}}
+
+function renderOptimizedBullets(d){
+const el=document.getElementById('opt-results');
+if(!d.bullets.length){el.innerHTML='<div class="empty-state"><p class="text-sm">No bullets found to optimize. Make sure your resume has experience entries.</p></div>';document.getElementById('opt-actions').classList.add('hidden');return}
+el.innerHTML=`<div class="flex-between mb-md"><div><span class="font-semibold text-sm" style="color:var(--bright)">${esc(d.job_title||'')}</span>
+<span class="text-xs text-dim"> at ${esc(d.company||'')}</span></div>
+<span class="mono text-xs text-dim">${d.total_bullets} bullets</span></div>
+${d.bullets.map((b,i)=>{
+const statusCls=b.status!=='pending'?'status-'+b.status:'';
+const kws=b.targeted_keywords?b.targeted_keywords.split(',').map(k=>k.trim()).filter(Boolean):[];
+return`<div class="opt-bullet ${statusCls} fade-up" style="animation-delay:${i*50}ms" id="opt-b-${b.id}" data-id="${b.id}" data-status="${b.status}">
+<div class="opt-bullet-header">
+<span class="opt-section">${esc(b.section)}</span>
+<span class="pill ${b.status==='approved'?'pill-green':b.status==='rejected'?'pill-red':b.status==='edited'?'pill-blue':'pill-muted'}" style="font-size:10px" id="opt-status-${b.id}">${esc(b.status)}</span>
+</div>
+<div class="opt-bullet-body">
+<div class="opt-col"><div class="opt-col-label">Original</div><p>${esc(b.original_text)}</p></div>
+<div class="opt-col"><div class="opt-col-label">Optimized</div><p>${esc(b.optimized_text)}</p></div>
+</div>
+${kws.length?`<div class="opt-keywords"><div class="flex-wrap" style="gap:4px">${kws.map(k=>`<span class="pill pill-amber" style="font-size:10px">${esc(k)}</span>`).join('')}</div></div>`:''}
+<div class="opt-actions">
+<button onclick="reviewBullet('${b.id}','approved',this)" class="btn btn-sm ${b.status==='approved'?'btn-primary':'btn-ghost'}" ${b.status==='approved'?'disabled':''}>✓ Approve</button>
+<button onclick="reviewBullet('${b.id}','rejected',this)" class="btn btn-sm btn-ghost ${b.status==='rejected'?'text-red':''}" style="${b.status==='rejected'?'border-color:var(--red);color:var(--red)':''}" ${b.status==='rejected'?'disabled':''}>✕ Reject</button>
+<button onclick="toggleBulletEdit('${b.id}')" class="btn btn-sm btn-ghost">✎ Edit</button>
+</div>
+<div class="opt-edit-area hidden" id="opt-edit-${b.id}">
+<textarea rows="3" id="opt-edit-text-${b.id}" style="resize:vertical">${esc(b.user_edited_text||b.optimized_text)}</textarea>
+<div style="margin-top:8px;display:flex;gap:6px"><button onclick="saveBulletEdit('${b.id}')" class="btn btn-primary btn-sm">Save Edit</button><button onclick="toggleBulletEdit('${b.id}')" class="btn btn-ghost btn-sm">Cancel</button></div>
+</div></div>`}).join('')}`;
+document.getElementById('opt-actions').classList.remove('hidden');
+updateOptStatusSummary()}
+
+function toggleBulletEdit(bulletId){
+const el=document.getElementById('opt-edit-'+bulletId);
+el.classList.toggle('hidden')}
+
+async function saveBulletEdit(bulletId){
+const text=document.getElementById('opt-edit-text-'+bulletId).value.trim();
+if(!text){toast('Edit text cannot be empty','error');return}
+await reviewBullet(bulletId,'edited',null,text)}
+
+async function reviewBullet(bulletId,status,btn,editedText){
+const body={status};
+if(status==='edited'&&editedText)body.edited_text=editedText;
+try{
+const r=await fetch(API+'/api/optimize/bullet/'+bulletId,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+if(!r.ok)throw new Error(await parseError(r));
+const d=await r.json();
+// Update the bullet card
+const card=document.getElementById('opt-b-'+bulletId);
+if(card){
+card.className='opt-bullet status-'+d.status;card.dataset.status=d.status;
+const badge=document.getElementById('opt-status-'+bulletId);
+if(badge){badge.textContent=d.status;badge.className=`pill ${d.status==='approved'?'pill-green':d.status==='rejected'?'pill-red':d.status==='edited'?'pill-blue':'pill-muted'}`;badge.style.fontSize='10px'}
+// Update action buttons
+const actions=card.querySelector('.opt-actions');
+if(actions){
+actions.innerHTML=`
+<button onclick="reviewBullet('${bulletId}','approved',this)" class="btn btn-sm ${d.status==='approved'?'btn-primary':'btn-ghost'}" ${d.status==='approved'?'disabled':''}>✓ Approve</button>
+<button onclick="reviewBullet('${bulletId}','rejected',this)" class="btn btn-sm btn-ghost ${d.status==='rejected'?'text-red':''}" style="${d.status==='rejected'?'border-color:var(--red);color:var(--red)':''}" ${d.status==='rejected'?'disabled':''}>✕ Reject</button>
+<button onclick="toggleBulletEdit('${bulletId}')" class="btn btn-sm btn-ghost">✎ Edit</button>`}
+// Close edit area if open
+const editArea=document.getElementById('opt-edit-'+bulletId);
+if(editArea)editArea.classList.add('hidden')}
+// Update state
+if(state.optimizedBullets){const b=state.optimizedBullets.find(x=>x.id===bulletId);if(b){b.status=d.status;if(d.user_edited_text)b.user_edited_text=d.user_edited_text}}
+updateOptStatusSummary();
+toast(`Bullet ${d.status}`)}
+catch(e){toast(e.message,'error')}}
+
+async function bulkReview(status){
+if(!state.optimizedBullets||!state.optimizedBullets.length)return;
+const pendingIds=state.optimizedBullets.filter(b=>b.status==='pending').map(b=>b.id);
+if(!pendingIds.length){toast('No pending bullets to review','error');return}
+try{
+const params=new URLSearchParams();
+pendingIds.forEach(id=>params.append('bullet_ids',id));
+params.append('status',status);
+const r=await fetch(API+'/api/optimize/bulk-review?'+params.toString(),{method:'POST'});
+if(!r.ok)throw new Error(await parseError(r));
+const d=await r.json();
+// Update all bullet cards
+pendingIds.forEach(id=>{
+const card=document.getElementById('opt-b-'+id);
+if(card){card.className='opt-bullet status-'+status;card.dataset.status=status;
+const badge=document.getElementById('opt-status-'+id);
+if(badge){badge.textContent=status;badge.className=`pill ${status==='approved'?'pill-green':'pill-red'}`;badge.style.fontSize='10px'}
+const actions=card.querySelector('.opt-actions');
+if(actions){actions.innerHTML=`
+<button onclick="reviewBullet('${id}','approved',this)" class="btn btn-sm ${status==='approved'?'btn-primary':'btn-ghost'}" ${status==='approved'?'disabled':''}>✓ Approve</button>
+<button onclick="reviewBullet('${id}','rejected',this)" class="btn btn-sm btn-ghost ${status==='rejected'?'text-red':''}" style="${status==='rejected'?'border-color:var(--red);color:var(--red)':''}" ${status==='rejected'?'disabled':''}>✕ Reject</button>
+<button onclick="toggleBulletEdit('${id}')" class="btn btn-sm btn-ghost">✎ Edit</button>`}}
+const b=state.optimizedBullets.find(x=>x.id===id);if(b)b.status=status});
+updateOptStatusSummary();
+toast(`${d.updated} bullets ${status}`)}
+catch(e){toast(e.message,'error')}}
+
+function updateOptStatusSummary(){
+if(!state.optimizedBullets)return;
+const counts={pending:0,approved:0,rejected:0,edited:0};
+state.optimizedBullets.forEach(b=>{if(counts[b.status]!==undefined)counts[b.status]++});
+const el=document.getElementById('opt-status-summary');
+if(el)el.innerHTML=`<span class="text-green">${counts.approved} approved</span> · <span class="text-red">${counts.rejected} rejected</span> · <span style="color:var(--blue)">${counts.edited} edited</span> · <span class="text-dim">${counts.pending} pending</span>`}
+
+// ── Resume Editor Tab ────────────────────────────────────
+
+let editorDirty=false;
+let editorData=null; // deep copy of resume for editing
+
+function updateEditorTab(){
+const ok=!!state.resumeId;
+document.getElementById('editor-prereqs').classList.toggle('hidden',ok);
+document.getElementById('editor-ready').classList.toggle('hidden',!ok);
+if(ok&&!editorData)renderEditor()}
+
+function renderEditor(){
+if(!state.resumeData)return;
+editorData=JSON.parse(JSON.stringify(state.resumeData)); // deep clone
+editorDirty=false;
+document.getElementById('btn-save-resume').disabled=true;
+document.getElementById('editor-save-status').textContent='';
+// Header
+document.getElementById('editor-resume-name').textContent=editorData.filename||'Resume';
+const meta=[];
+if(editorData.current_title)meta.push(editorData.current_title);
+if(editorData.years_experience)meta.push(editorData.years_experience+' years');
+if(editorData.seniority_level)meta.push(editorData.seniority_level);
+document.getElementById('editor-resume-meta').textContent=meta.join(' · ');
+document.getElementById('editor-score-ring').innerHTML=scoreRing(editorData.resume_score?.total||0,44);
+// Build sections
+const el=document.getElementById('editor-sections');
+el.innerHTML='';
+el.innerHTML+=renderEdContact();
+el.innerHTML+=renderEdSummary();
+el.innerHTML+=renderEdTitle();
+el.innerHTML+=renderEdSkills();
+el.innerHTML+=renderEdExperience();
+el.innerHTML+=renderEdEducation();
+el.innerHTML+=renderEdCertifications()}
+
+function toggleEditorSection(id){
+const header=document.getElementById('ed-hdr-'+id);
+const body=document.getElementById('ed-body-'+id);
+if(!header||!body)return;
+const collapsed=!body.classList.contains('hidden');
+body.classList.toggle('hidden',collapsed);
+header.classList.toggle('collapsed',collapsed)}
+
+function edSection(id,title,bodyHtml,startOpen=true){
+return`<div class="ed-section"><div class="ed-section-header ${startOpen?'':'collapsed'}" id="ed-hdr-${id}" onclick="toggleEditorSection('${id}')"><span class="ed-title">${title}</span><span class="ed-toggle">▾</span></div><div class="ed-section-body ${startOpen?'':'hidden'}" id="ed-body-${id}">${bodyHtml}</div></div>`}
+
+function markEditorDirty(){
+if(!editorDirty){editorDirty=true;document.getElementById('btn-save-resume').disabled=false;document.getElementById('editor-save-status').textContent='Unsaved changes'}}
+
+// ── Contact Section ──
+function renderEdContact(){
+const pi=editorData.personal_info||{};
+return edSection('contact','Contact Info',`
+<div class="ed-field-row">
+<div class="ed-field"><div class="label">Name</div><input type="text" id="ed-name" value="${esc(pi.name||'')}" oninput="markEditorDirty()"></div>
+<div class="ed-field"><div class="label">Email</div><input type="email" id="ed-email" value="${esc(pi.email||'')}" oninput="markEditorDirty()"></div>
+</div>
+<div class="ed-field-row">
+<div class="ed-field"><div class="label">Phone</div><input type="text" id="ed-phone" value="${esc(pi.phone||'')}" oninput="markEditorDirty()"></div>
+<div class="ed-field"><div class="label">LinkedIn</div><input type="text" id="ed-linkedin" value="${esc(pi.linkedin||'')}" oninput="markEditorDirty()"></div>
+</div>
+<div class="ed-field"><div class="label">GitHub</div><input type="text" id="ed-github" value="${esc(pi.github||'')}" oninput="markEditorDirty()" style="max-width:50%"></div>`)}
+
+function collectContact(){
+return{name:document.getElementById('ed-name').value.trim()||null,
+email:document.getElementById('ed-email').value.trim()||null,
+phone:document.getElementById('ed-phone').value.trim()||null,
+linkedin:document.getElementById('ed-linkedin').value.trim()||null,
+github:document.getElementById('ed-github').value.trim()||null}}
+
+// ── Summary Section ──
+function renderEdSummary(){
+return edSection('summary','Professional Summary',`
+<div class="ed-field"><textarea id="ed-summary" rows="4" style="resize:vertical" oninput="markEditorDirty()" placeholder="A brief overview of your professional background and career goals...">${esc(editorData.summary||'')}</textarea>
+<div class="text-xs text-dim mt-sm"><span id="ed-summary-count">${(editorData.summary||'').length}</span>/500 characters</div></div>`,true)}
+
+// ── Title & Experience Years ──
+function renderEdTitle(){
+return edSection('title','Title & Experience',`
+<div class="ed-field-row">
+<div class="ed-field"><div class="label">Current Title</div><input type="text" id="ed-current-title" value="${esc(editorData.current_title||'')}" oninput="markEditorDirty()"></div>
+<div class="ed-field"><div class="label">Years of Experience</div><input type="number" id="ed-years-exp" value="${editorData.years_experience||''}" min="0" max="50" oninput="markEditorDirty()" style="max-width:120px"></div>
+</div>`,true)}
+
+// ── Skills Section ──
+function renderEdSkills(){
+const skills=editorData.skills||[];
+const tags=skills.map(s=>`<span class="ed-skill-tag">${esc(s)}<button class="ed-skill-remove" onclick="removeEdSkill('${esc(s)}')">✕</button></span>`).join('');
+return edSection('skills',`Skills (${skills.length})`,`
+<div class="ed-skill-grid" id="ed-skill-grid">${tags}</div>
+<div class="ed-add-row"><input type="text" id="ed-skill-input" placeholder="Add a skill..." onkeydown="if(event.key==='Enter'){event.preventDefault();addEdSkill()}"><button onclick="addEdSkill()" class="btn btn-ghost btn-sm">+ Add</button></div>`,true)}
+
+function addEdSkill(){
+const input=document.getElementById('ed-skill-input');
+const skill=input.value.trim();
+if(!skill)return;
+if(editorData.skills.some(s=>s.toLowerCase()===skill.toLowerCase())){toast('Skill already exists','error');return}
+editorData.skills.push(skill);
+editorData.skills.sort((a,b)=>a.toLowerCase().localeCompare(b.toLowerCase()));
+input.value='';
+refreshEdSkills();markEditorDirty()}
+
+function removeEdSkill(skill){
+editorData.skills=editorData.skills.filter(s=>s!==skill);
+refreshEdSkills();markEditorDirty()}
+
+function refreshEdSkills(){
+const grid=document.getElementById('ed-skill-grid');
+if(!grid)return;
+grid.innerHTML=editorData.skills.map(s=>`<span class="ed-skill-tag">${esc(s)}<button class="ed-skill-remove" onclick="removeEdSkill('${esc(s)}')">✕</button></span>`).join('');
+// Update header count
+const hdr=document.getElementById('ed-hdr-skills');
+if(hdr){const t=hdr.querySelector('.ed-title');if(t)t.textContent=`Skills (${editorData.skills.length})`}}
+
+// ── Experience Section ──
+function renderEdExperience(){
+const exps=editorData.experience||[];
+const cards=exps.map((e,i)=>renderEdExpCard(e,i)).join('');
+return edSection('experience',`Experience (${exps.length})`,`
+<div id="ed-exp-list">${cards}</div>
+<button onclick="addEdExperience()" class="btn btn-ghost btn-sm mt-sm">+ Add Experience</button>`,true)}
+
+function renderEdExpCard(exp,idx){
+return`<div class="ed-exp-card" id="ed-exp-${idx}">
+<button class="ed-exp-remove" onclick="removeEdExperience(${idx})" title="Remove">✕</button>
+<div class="ed-field-row">
+<div class="ed-field"><div class="label">Title / Role</div><input type="text" value="${esc(exp.title||'')}" oninput="editorData.experience[${idx}].title=this.value;markEditorDirty()"></div>
+<div class="ed-field"><div class="label">Date Range</div><input type="text" value="${esc(exp.date_range||'')}" placeholder="Jan 2022 – Present" oninput="editorData.experience[${idx}].date_range=this.value;markEditorDirty()"></div>
+</div>
+<div class="ed-field"><div class="label">Details</div><textarea rows="3" style="resize:vertical" oninput="editorData.experience[${idx}].detail=this.value;markEditorDirty()">${esc(exp.detail||'')}</textarea></div>
+</div>`}
+
+function addEdExperience(){
+editorData.experience.push({title:'',detail:'',date_range:''});
+refreshEdExperience();markEditorDirty()}
+
+function removeEdExperience(idx){
+editorData.experience.splice(idx,1);
+refreshEdExperience();markEditorDirty()}
+
+function refreshEdExperience(){
+const el=document.getElementById('ed-exp-list');
+if(!el)return;
+el.innerHTML=editorData.experience.map((e,i)=>renderEdExpCard(e,i)).join('');
+const hdr=document.getElementById('ed-hdr-experience');
+if(hdr){const t=hdr.querySelector('.ed-title');if(t)t.textContent=`Experience (${editorData.experience.length})`}}
+
+// ── Education Section ──
+function renderEdEducation(){
+const edus=editorData.education||[];
+const cards=edus.map((e,i)=>`<div class="ed-exp-card" id="ed-edu-${i}">
+<button class="ed-exp-remove" onclick="removeEdEducation(${i})" title="Remove">✕</button>
+<div class="ed-field-row">
+<div class="ed-field"><div class="label">Degree</div><input type="text" value="${esc(e.degree||'')}" oninput="editorData.education[${i}].degree=this.value;markEditorDirty()"></div>
+<div class="ed-field"><div class="label">Institution / Context</div><input type="text" value="${esc(e.context||'')}" oninput="editorData.education[${i}].context=this.value;markEditorDirty()"></div>
+</div></div>`).join('');
+return edSection('education',`Education (${edus.length})`,`
+<div id="ed-edu-list">${cards}</div>
+<button onclick="addEdEducation()" class="btn btn-ghost btn-sm mt-sm">+ Add Education</button>`,true)}
+
+function addEdEducation(){
+editorData.education.push({degree:'',context:''});
+refreshEdEducation();markEditorDirty()}
+
+function removeEdEducation(idx){
+editorData.education.splice(idx,1);
+refreshEdEducation();markEditorDirty()}
+
+function refreshEdEducation(){
+const el=document.getElementById('ed-edu-list');
+if(!el)return;
+el.innerHTML=editorData.education.map((e,i)=>`<div class="ed-exp-card" id="ed-edu-${i}">
+<button class="ed-exp-remove" onclick="removeEdEducation(${i})" title="Remove">✕</button>
+<div class="ed-field-row">
+<div class="ed-field"><div class="label">Degree</div><input type="text" value="${esc(e.degree||'')}" oninput="editorData.education[${i}].degree=this.value;markEditorDirty()"></div>
+<div class="ed-field"><div class="label">Institution / Context</div><input type="text" value="${esc(e.context||'')}" oninput="editorData.education[${i}].context=this.value;markEditorDirty()"></div>
+</div></div>`).join('');
+const hdr=document.getElementById('ed-hdr-education');
+if(hdr){const t=hdr.querySelector('.ed-title');if(t)t.textContent=`Education (${editorData.education.length})`}}
+
+// ── Certifications Section ──
+function renderEdCertifications(){
+const certs=editorData.certifications||[];
+const tags=certs.map((c,i)=>`<span class="ed-skill-tag" style="background:rgba(167,139,250,.08);color:var(--purple);border-color:rgba(167,139,250,.12)">${esc(c)}<button class="ed-skill-remove" style="color:var(--purple)" onclick="removeEdCert(${i})">✕</button></span>`).join('');
+return edSection('certs',`Certifications (${certs.length})`,`
+<div class="ed-skill-grid" id="ed-cert-grid">${tags}</div>
+<div class="ed-add-row"><input type="text" id="ed-cert-input" placeholder="Add a certification..." onkeydown="if(event.key==='Enter'){event.preventDefault();addEdCert()}"><button onclick="addEdCert()" class="btn btn-ghost btn-sm">+ Add</button></div>`,false)}
+
+function addEdCert(){
+const input=document.getElementById('ed-cert-input');
+const cert=input.value.trim();
+if(!cert)return;
+editorData.certifications.push(cert);
+input.value='';
+refreshEdCerts();markEditorDirty()}
+
+function removeEdCert(idx){
+editorData.certifications.splice(idx,1);
+refreshEdCerts();markEditorDirty()}
+
+function refreshEdCerts(){
+const grid=document.getElementById('ed-cert-grid');
+if(!grid)return;
+grid.innerHTML=editorData.certifications.map((c,i)=>`<span class="ed-skill-tag" style="background:rgba(167,139,250,.08);color:var(--purple);border-color:rgba(167,139,250,.12)">${esc(c)}<button class="ed-skill-remove" style="color:var(--purple)" onclick="removeEdCert(${i})">✕</button></span>`).join('');
+const hdr=document.getElementById('ed-hdr-certs');
+if(hdr){const t=hdr.querySelector('.ed-title');if(t)t.textContent=`Certifications (${editorData.certifications.length})`}}
+
+// ── Save All Edits ──
+async function saveAllEdits(){
+if(!editorDirty||!state.resumeId)return;
+const btn=document.getElementById('btn-save-resume');
+btn.disabled=true;btn.innerHTML='<span class="spinner"></span> Saving...';
+// Collect all fields
+const body={
+personal_info:collectContact(),
+summary:(document.getElementById('ed-summary')?.value||'').trim()||null,
+current_title:(document.getElementById('ed-current-title')?.value||'').trim()||null,
+years_experience:parseInt(document.getElementById('ed-years-exp')?.value)||null,
+skills:editorData.skills,
+experience:editorData.experience,
+education:editorData.education,
+certifications:editorData.certifications};
+try{
+const r=await fetch(API+'/api/resumes/'+state.resumeId,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+if(!r.ok)throw new Error(await parseError(r));
+const d=await r.json();
+// Sync state
+state.resumeData=d;state.resumeName=d.filename;
+editorData=JSON.parse(JSON.stringify(d));
+editorDirty=false;
+// Update header score
+document.getElementById('editor-score-ring').innerHTML=scoreRing(d.resume_score?.total||0,44);
+const meta=[];
+if(d.current_title)meta.push(d.current_title);
+if(d.years_experience)meta.push(d.years_experience+' years');
+if(d.seniority_level)meta.push(d.seniority_level);
+document.getElementById('editor-resume-meta').textContent=meta.join(' · ');
+// Update pipeline resume bar if visible
+if(state.resumeData)renderResumeBar(state.resumeData);
+document.getElementById('editor-save-status').innerHTML='<span class="text-green">Saved ✓</span>';
+setTimeout(()=>{const s=document.getElementById('editor-save-status');if(s)s.textContent=''},3000);
+toast('Resume updated')}
+catch(e){toast(e.message,'error');document.getElementById('editor-save-status').innerHTML='<span class="text-red">Save failed</span>'}
+finally{btn.disabled=!editorDirty;btn.innerHTML='Save Changes'}}
+
+// Summary character counter
+document.addEventListener('input',e=>{if(e.target.id==='ed-summary'){const c=document.getElementById('ed-summary-count');if(c)c.textContent=e.target.value.length}});
+
+</script>
+</body>
+</html>

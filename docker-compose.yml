@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: jobmatch_db
+    environment:
+      POSTGRES_USER: jobmatch
+      POSTGRES_PASSWORD: jobmatch_dev
+      POSTGRES_DB: jobmatch
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jobmatch"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: jobmatch_app
+    environment:
+      DATABASE_URL: postgresql://jobmatch:jobmatch_dev@db:5432/jobmatch
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      API_AUTH_KEY: ${API_AUTH_KEY:-}
+      LOG_LEVEL: INFO
+      ENABLE_BACKGROUND_JOBS: "false"
+      ENABLE_EMAIL: "false"
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - .:/app
+    command: >
+      sh -c "
+        python -m alembic upgrade head &&
+        gunicorn -w 2 -k uvicorn.workers.UvicornWorker --bind 0.0.0.0:8000 --reload app.main:app
+      "
+
+volumes:
+  postgres_data:
